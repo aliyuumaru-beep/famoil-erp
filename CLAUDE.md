@@ -1,6 +1,6 @@
 # CLAUDE.md — Software Factory Session Anchor
 # FamOil Industrial ERP Framework
-# Version: 1.8.0 | Last updated: 2026-11-18
+# Version: 1.9.0 | Last updated: 2026-11-25
 
 > This file is read automatically by Claude Code at the start of every session.
 > It is the single source of truth for project state. Keep it current.
@@ -82,6 +82,8 @@ python odoo/odoo-bin -d Famoil -r odoo \
 > **`docs/famoil_erp_template/FAMOIL_ROADMAP.md`** — FamOil template execution source.
 
 **Governance engine:** Active. See GOVERNANCE ENGINE STATUS below.
+
+**WP-GOV-01 (v1.18.0 — 2026-11-25) COMPLETE:** Governance Standards Uplift delivered — CLAUDE.md §8 (10 AI-agent operating rules), ODOO17_BREAKING_CHANGES.md reference catalogue, scripts/pre_review_check.py static checker (6 checks), 19-test suite, DEC-017, SCR-001, GOVERNANCE_ENGINE.md pre-review gate section. All acceptance criteria met; PR pending sponsor merge.
 
 ---
 

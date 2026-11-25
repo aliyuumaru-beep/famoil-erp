@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased] — WP-GOV-01 — Governance Standards Uplift
+## v1.18.0 — 2026-11-25 — Governance Standards Uplift (WP-GOV-01)
 
 ### Added
 - **CLAUDE.md §8**: 10 AI-agent operating rules (native-first investigation, OCA-first, no core modification, architectural implications before coding, no ORM bypass without documentation, mandatory automated tests, regression checks, multi-scenario acceptance, maintain governance docs, no live DB changes without approval)

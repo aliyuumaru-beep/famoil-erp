@@ -10,6 +10,7 @@
 - **`docs/famoil_erp_template/FAMOIL_ROADMAP.md`**: §12 Governance Uplift Work Items section — WP-GOV-01 scope and acceptance criteria (spec before gov start)
 - **`docs/famoil_erp_template/DECISION_LOG.md` DEC-017**: Design decisions for branch-scoped XML check, skip_dirs scope, hardcoded-ID check, 10-rule set, OQ-GOV-01 through OQ-GOV-07
 - **`docs/MODULE_REGISTRY.md`**: SCR-001 entry for scripts/pre_review_check.py
+- **`docs/architecture/GOVERNANCE_ENGINE.md`**: Pre-Review Enforcement Gate section (pre_review_check.py role and rule-to-check mapping)
 
 ---
 

@@ -109,6 +109,8 @@ overrides `_track_subtype`, verify the override signature matches Odoo 17.
 
 ## Open Questions
 
+> Full OQ register for the pre-review checker: `docs/famoil_erp_template/DECISION_LOG.md` DEC-017.
+
 | ID | Question | Status |
 |---|---|---|
 | OQ-GOV-01 | check 5b does not strip XML comments — a commented-out `<t t-field>` will fire a false-positive fatal error. Fix: `re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)` before the per-line loop. | **RESOLVED 2026-11-25** — fix applied in scripts/pre_review_check.py; test added |

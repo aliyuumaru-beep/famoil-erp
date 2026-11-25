@@ -192,19 +192,23 @@ def check_no_secrets():
             issue(path, lineno, f'Possible hardcoded secret: {m.group()[:60]!r}')
 
 
-# ── Run all checks ───────────────────────────────────────────────────────────
-check_inline_imports()
-check_create_decorator()
-check_acl_xml_ids()
-check_no_hardcoded_ids()
-check_version_compat()
-check_no_secrets()
+def main():
+    check_inline_imports()
+    check_create_decorator()
+    check_acl_xml_ids()
+    check_no_hardcoded_ids()
+    check_version_compat()
+    check_no_secrets()
 
-if ISSUES:
-    print(f'Pre-review: {len(ISSUES)} issue(s) found — fix before gov review:\n')
-    for msg in ISSUES:
-        print(msg)
-    sys.exit(1)
-else:
-    print('Pre-review: clean. Safe to run gov review.')
-    sys.exit(0)
+    if ISSUES:
+        print(f'Pre-review: {len(ISSUES)} issue(s) found — fix before gov review:\n')
+        for msg in ISSUES:
+            print(msg)
+        sys.exit(1)
+    else:
+        print('Pre-review: clean. Safe to run gov review.')
+        sys.exit(0)
+
+
+if __name__ == '__main__':
+    main()

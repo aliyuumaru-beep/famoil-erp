@@ -46,6 +46,19 @@ The Software Factory assessment (SPEC-GOV-ENF-001 / Step 2) identified five gove
 - `python3 scripts/tests/test_pre_review_check.py` → 19/19 pass
 - `gov verify` → READY (after gov review)
 
+**Two-scenario coverage per check (Rule 8):**
+
+| Check | Violation scenario (fires) | Clean scenario (no issue) |
+|---|---|---|
+| check_inline_imports | `def method(): import os` | `import os` at module level |
+| check_create_decorator | `def create(self, vals):` with no decorator | `@api.model_create_multi` present 1–2 lines above `def create(` |
+| check_acl_xml_ids | CSV row references `group_nonexistent` absent from groups.xml | CSV row references group ID present in local groups.xml |
+| check_no_hardcoded_ids | `CRUDE_OIL_TANK_IDS = {141, 142}` at module scope | Runtime `env['stock.location'].search([('name', 'ilike', '...')])` |
+| check_version_compat (5a) | `portal_my_home_entry` in XML | `portal_docs_entry` in XML |
+| check_version_compat (5b) | `<t t-field="..."/>` | `<span t-field="..."/>` |
+| check_version_compat (5c) | `<tree ...>` → advisory WARNING print (no ISSUES entry) | `<list ...>` |
+| check_no_secrets | `password = 'mysecretpass'` in .py | Same pattern in `.env.example` (excluded) |
+
 ### Open Questions
 
 | ID | Question |

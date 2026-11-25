@@ -487,7 +487,9 @@ stack is ever multi-tenant or multi-operator.
 
 **Date:** 2026-11-25
 
-**Status:** IMPLEMENTED — `feat/gov-uplift-erp-agro`; 19/19 tests pass. Gov review in progress; verdicts to be recorded after conclusion.
+**Status:** IMPLEMENTED — `feat/gov-uplift-erp-agro`; 19/19 tests pass. G1 APPROVED_WITH_CONDITIONS (all conditions resolved), G2 APPROVED_WITH_CONDITIONS (all conditions resolved), G3 APPROVED. `gov verify` pending.
+
+**Sponsor Acknowledgement:** _To be completed by sponsor at PR merge. Record the date and form of authorisation (e.g., "Authorized via session instruction YYYY-MM-DD" or "Approved at PR review YYYY-MM-DD")._
 
 **Rationale:**
 

@@ -83,7 +83,7 @@ python odoo/odoo-bin -d Famoil -r odoo \
 
 **Governance engine:** Active. See GOVERNANCE ENGINE STATUS below.
 
-**WP-GOV-01 (v1.18.0 — 2026-11-25) COMPLETE:** Governance Standards Uplift delivered — CLAUDE.md §8 (10 AI-agent operating rules), ODOO17_BREAKING_CHANGES.md reference catalogue, scripts/pre_review_check.py static checker (6 checks), 19-test suite, DEC-017, SCR-001, GOVERNANCE_ENGINE.md pre-review gate section. All acceptance criteria met; PR pending sponsor merge.
+**WP-GOV-01 (v1.18.0 — 2026-11-25) COMPLETE:** Governance Standards Uplift delivered — CLAUDE.md §8 (10 AI-agent operating rules), ODOO17_BREAKING_CHANGES.md reference catalogue, scripts/pre_review_check.py static checker (6 checks), 19-test suite, DEC-017, SCR-001, GOVERNANCE_ENGINE.md pre-review gate section. 19/19 tests pass; `gov review` rounds complete (G1/G2/G3 APPROVED_WITH_CONDITIONS — all conditions addressed or carry-forward); `gov verify` → READY pending; PR pending sponsor merge.
 
 ---
 

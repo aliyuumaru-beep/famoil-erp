@@ -487,7 +487,7 @@ stack is ever multi-tenant or multi-operator.
 
 **Date:** 2026-11-25
 
-**Status:** IMPLEMENTED — `feat/gov-uplift-erp-agro`; 19/19 tests pass. G1 round-13: APPROVED_WITH_CONDITIONS (C-01 this commit; C-02 carry-forward to first ACL WP). G2 round-13: APPROVED_WITH_CONDITIONS (C1/C2 resolved df6cfba; C3 sponsor verification at merge). G3 round-13: APPROVED_WITH_CONDITIONS (C-G3-01 sponsor completes at merge; C-G3-02 carry-forward gate). `gov verify` pending.
+**Status:** IMPLEMENTED — `feat/gov-uplift-erp-agro`; 19/19 tests pass. G1 round-13: APPROVED_WITH_CONDITIONS (C-01 this commit; C-02 carry-forward to first ACL WP). G2 round-13: APPROVED_WITH_CONDITIONS (C1/C2 resolved df6cfba; C3 sponsor verification at merge). G3 round-13: APPROVED_WITH_CONDITIONS (C-G3-01 sponsor completes at merge; C-G3-02 carry-forward gate). `gov verify` → READY (2026-11-30). PR open; awaiting sponsor merge.
 
 **Sponsor Acknowledgement:** _To be completed by sponsor at PR merge. Record the date and form of authorisation (e.g., "Authorized via session instruction YYYY-MM-DD" or "Approved at PR review YYYY-MM-DD")._
 

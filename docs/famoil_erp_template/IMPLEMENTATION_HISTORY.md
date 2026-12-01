@@ -75,6 +75,7 @@ The Software Factory assessment (SPEC-GOV-ENF-001 / Step 2) identified five gove
 | OQ-GOV-08 | `check_version_compat()` check 5c advisory WARNING `print()` path is not asserted in unit tests. Tests confirm it does not add to ISSUES; the print itself is unverified. Accepted limitation for a non-fatal advisory path. OPEN. |
 | OQ-GOV-09 | `HARDCODED_ID_PATTERN` only detects SCREAMING_SNAKE_CASE constants at module scope — mixed-case names and class-body constants evade detection. Accepted for current code base. Revisit if new modules use non-SCREAMING_SNAKE_CASE or place ID constants inside a class body. OPEN. |
 | OQ-GOV-10 | `check_no_secrets()` does not scan `.yml`/`.yaml` files. If a future WP adds inline credentials to workflow YAML, they will not be detected. Accepted for current scope. Address before any WP that adds live credentials to workflow YAML. OPEN. |
+| OQ-GOV-11 | `check_create_decorator()` accepts `@api.model` as a passing pattern (old Odoo 16 style). A `create()` override decorated with `@api.model` only will not be flagged. Address before any WP that adds a custom `create()` override to verify the correct Odoo 17 decorator (`@api.model_create_multi`) is used. OPEN. |
 
 ---
 

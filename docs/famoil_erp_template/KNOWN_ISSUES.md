@@ -393,7 +393,7 @@ The `.github/workflows/security_scan.yml` excludes lines where the content start
 
 ---
 
-## ISSUE-003 — `check_acl_xml_ids` False Positives on Cross-Module Group References (OQ-GOV-04)
+## ISSUE-014 — `check_acl_xml_ids` False Positives on Cross-Module Group References (OQ-GOV-04)
 
 **Severity:** MEDIUM (tool, not runtime)
 **Odoo Version:** N/A — development-time tooling

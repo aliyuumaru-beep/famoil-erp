@@ -280,7 +280,7 @@ class TestCheckNoSecrets(unittest.TestCase):
     def test_hardcoded_password_in_py_detected(self):
         issues = []
         with tempfile.TemporaryDirectory() as td:
-            (Path(td) / 'config.py').write_text("password = 'mysecretpass'\n")
+            (Path(td) / 'config.py').write_text("password = 'dummy_password_fixture'\n")
             mod = self._run_root(Path(td), issues)
             mod.check_no_secrets()
         self.assertTrue(any('hardcoded secret' in i for i in issues),
@@ -289,7 +289,7 @@ class TestCheckNoSecrets(unittest.TestCase):
     def test_example_file_excluded(self):
         issues = []
         with tempfile.TemporaryDirectory() as td:
-            (Path(td) / '.env.example').write_text("password = 'changeme'\n")
+            (Path(td) / '.env.example').write_text("password = 'dummy_password_fixture'\n")
             mod = self._run_root(Path(td), issues)
             mod.check_no_secrets()
         self.assertFalse(any('hardcoded secret' in i for i in issues),

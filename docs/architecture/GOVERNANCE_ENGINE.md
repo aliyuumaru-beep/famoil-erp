@@ -196,7 +196,7 @@ Added in WP-GOV-01. This is a mandatory manual gate, not a hook — it must be r
 python3 scripts/pre_review_check.py   # exits 0 (clean) or 1 (issues found)
 ```
 
-**Known limitations:** See `docs/MODULE_REGISTRY.md` SCR-001 Limitations field (OQ-GOV-04 through OQ-GOV-09).
+**Known limitations:** See `docs/MODULE_REGISTRY.md` SCR-001 Limitations field (OQ-GOV-04 through OQ-GOV-10).
 
 ---
 

@@ -403,7 +403,7 @@ The `.github/workflows/security_scan.yml` excludes lines where the content start
 `scripts/pre_review_check.py` check 3 (`check_acl_xml_ids`) resolves `groups=` XML ID references only against a local `security/groups.xml` within the same custom module. Any `ir.model.access.csv` row that references a group defined in another module (e.g., `base.group_user`, `sale.group_sale_user`) will generate a false-positive fatal finding, causing `pre_review_check.py` to exit 1 and block `gov review`.
 
 ### Root Cause
-The checker uses `ET.parse(groups_xml)` to load only the module-local groups file. Cross-module group IDs (formatted as `<module>.<xml_id>`) are not looked up in Odoo's XML ID registry.
+The checker uses `re.findall(r'id="([^"]+)"', groups_text)` to extract XML IDs only from the module-local `security/groups.xml` file. Cross-module group IDs (formatted as `<module>.<xml_id>`) are not resolved against Odoo's XML ID registry.
 
 ### Impact
 Currently zero — none of the three custom modules (`stock_crude_oil_tank_restriction`, `mrp_component_availability_check`, `stock_landed_cost_po_check`) have a `security/` directory or `ir.model.access.csv` file.

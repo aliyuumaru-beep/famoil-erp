@@ -346,7 +346,7 @@ These rules apply to every AI session in this repository. They extend and supple
 
 **Rule 6 — Mandatory automated tests.** Every new custom module must include at least one `unittest` or `pytest` test covering its main enforcement logic. Test files go in `scripts/tests/` (for tooling) or `<module>/tests/` (for Odoo modules). Run tooling tests via `python3 scripts/tests/<test_file>.py` or `python3 -m pytest scripts/tests/`.
 
-**Rule 7 — Regression checks before gov review.** Run `python3 scripts/pre_review_check.py` before every `gov review`. Fix all issues it reports. Never submit a review with pre_review_check failing.
+**Rule 7 — Regression checks before gov review.** Run `python3 scripts/pre_review_check.py` before every `gov review`. Fix all issues it reports. Never submit a review with pre_review_check failing. When adding a new custom module to `custom_addons/`, also add its name to `CUSTOM_MODULE_NAMES` in `scripts/pre_review_check.py` and update `docs/MODULE_REGISTRY.md` SCR-001 Scope.
 
 **Rule 8 — Multi-scenario acceptance.** For every business rule implemented (validation, constraint, workflow state), test at least two scenarios: (a) the happy path where the rule allows the action, and (b) a violation path where the rule correctly blocks the action. Document both scenarios in IMPLEMENTATION_HISTORY.md.
 

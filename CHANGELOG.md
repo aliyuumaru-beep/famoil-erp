@@ -4,7 +4,7 @@
 
 ### Added
 - **CLAUDE.md §8**: 10 AI-agent operating rules (native-first investigation, OCA-first, no core modification, architectural implications before coding, no ORM bypass without documentation, mandatory automated tests, regression checks, multi-scenario acceptance, maintain governance docs, no live DB changes without approval)
-- **`docs/ODOO17_BREAKING_CHANGES.md`** (new): Reference catalogue of 6 known Odoo 16→17 breaking patterns with ERP-AGRO context and open questions OQ-GOV-01/OQ-GOV-02
+- **`docs/ODOO17_BREAKING_CHANGES.md`** (new): Reference catalogue of 6 known Odoo 16→17 breaking patterns with ERP-AGRO context and open questions OQ-GOV-01/OQ-GOV-02/OQ-GOV-04
 - **`scripts/pre_review_check.py`** (new): Static pre-review checker — 6 checks: inline imports, create() decorator, ACL XML ID references, hardcoded database ID constants, Odoo 16→17 version-compat (branch-changed XML scope), hardcoded secrets (excluding odoo/ and venv/)
 - **`scripts/tests/test_pre_review_check.py`** (new): 19 unittest cases covering all 6 checks — check_version_compat [check 5], check_no_hardcoded_ids [check 4], check_inline_imports [check 1], check_create_decorator [check 2], check_acl_xml_ids [check 3], check_no_secrets [check 6]; all pass
 - **`docs/famoil_erp_template/FAMOIL_ROADMAP.md`**: §12 Governance Uplift Work Items section — WP-GOV-01 scope and acceptance criteria (spec before gov start)

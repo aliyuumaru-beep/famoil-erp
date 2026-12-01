@@ -1,6 +1,6 @@
 # Module Registry
 # FamOil Software Factory — Installed Modules Inventory
-# Version: 1.2 | Created: 2026-05-27 | Updated: 2026-11-18
+# Version: 1.3 | Created: 2026-05-27 | Updated: 2026-11-25
 
 ---
 
@@ -88,6 +88,27 @@
 | `account`, `account_payment`, `account_check_printing` | Accounting |
 | `sale`, `sale_management`, `sale_stock`, `sale_mrp` | Sales |
 | `purchase`, `purchase_stock`, `purchase_mrp` | Purchasing |
+
+---
+
+## Development Scripts (in scripts/)
+
+### SCR-001 — pre_review_check.py
+
+| Field | Value |
+|-------|-------|
+| Type | Script (Python 3 CLI — no Odoo runtime dependency) |
+| Status | ACTIVE |
+| Introduced In | `feat/gov-uplift-erp-agro` (WP-GOV-01) |
+| Owner | Technical Lead |
+| Path | `scripts/pre_review_check.py` |
+| Purpose | Static checks before `gov review`: inline imports, create() decorator, ACL XML ID references, hardcoded database ID constants, Odoo 16→17 breaking patterns in branch-changed XML files, hardcoded secrets (excluding odoo/ and venv/) |
+| Scope | `custom_addons/stock_crude_oil_tank_restriction`, `mrp_component_availability_check`, `stock_landed_cost_po_check`; secrets scan covers full repo minus skip_dirs |
+| Usage | `python3 scripts/pre_review_check.py` — exits 0 (clean) or 1 (issues found) |
+| Tests | `scripts/tests/test_pre_review_check.py` — 19 unittest cases; all pass. Harness: importlib module load with patched globals (ROOT, CUSTOM_ADDONS, CUSTOM_MODULE_NAMES, ISSUES, issue). Coverage: all 6 checks — check_inline_imports [1], check_create_decorator [2], check_acl_xml_ids [3], check_no_hardcoded_ids [4], check_version_compat 5a/5b/commented-out/5c [5], check_no_secrets [6]. |
+| Limitations | `check_acl_xml_ids` resolves local `groups.xml` refs only — cross-module group refs fire false positives (OQ-GOV-04 / ISSUE-014). **OQ-GOV-04 MUST be fixed before any WP that adds an `ir.model.access.csv` row referencing a cross-module group.** `check_no_secrets` covers `password`/`admin_passwd` only; not `api_key`/`token`/`secret` (OQ-GOV-05; test gaps in OQ-GOV-07). `check_create_decorator` lookback covers only 2 lines above `def create(` — decorator more than 2 lines above is missed (OQ-GOV-03b). Line numbers after XML comment strip may be off by N (OQ-GOV-06). `check_version_compat` check 5c advisory print is not unit-tested (OQ-GOV-08). `HARDCODED_ID_PATTERN` only detects SCREAMING_SNAKE_CASE constants — mixed-case or snake_case names evade detection (OQ-GOV-09). `check_no_secrets` does not scan `.yml`/`.yaml` files or bare dotfiles without an extension (OQ-GOV-10). `check_create_decorator` accepts `@api.model` as passing — will not flag old Odoo 16-style create() overrides (OQ-GOV-11). |
+| Decision | DEC-017 / WP-GOV-01 |
+| Added | 2026-11-25 |
 
 ---
 

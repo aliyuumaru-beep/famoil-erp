@@ -390,3 +390,25 @@ Putaway rules then route each product from `Famoil/Stock` to the correct child l
 The `.github/workflows/security_scan.yml` excludes lines where the content starts with `;` or `#` (config file and shell comment markers) from credential pattern matching. This prevents false positives from inline documentation comments in `docker/odoo.conf` (e.g., `; db_password is injected at runtime`) and similar files.
 
 **Accepted gap:** A future operator who writes a real password into a comment line would not be caught by CI. Mitigated by: (a) branch protection requires G1–G3 governance gate on every PR; (b) the exclusion was reviewed against all current files and confirmed non-sensitive; (c) this repo is single-operator with named owner (Aliyu Umaru). Acceptable for single-operator deployments with branch-protection + G1–G3 gate.
+
+---
+
+## ISSUE-014 — `check_acl_xml_ids` False Positives on Cross-Module Group References (OQ-GOV-04)
+
+**Severity:** MEDIUM (tool, not runtime)
+**Odoo Version:** N/A — development-time tooling
+**Governance reference:** OQ-GOV-04 — DEC-017, MODULE_REGISTRY.md SCR-001
+
+### Issue
+`scripts/pre_review_check.py` check 3 (`check_acl_xml_ids`) resolves `groups=` XML ID references only against a local `security/groups.xml` within the same custom module. Any `ir.model.access.csv` row that references a group defined in another module (e.g., `base.group_user`, `sale.group_sale_user`) will generate a false-positive fatal finding, causing `pre_review_check.py` to exit 1 and block `gov review`.
+
+### Root Cause
+The checker uses `re.findall(r'id="([^"]+)"', groups_text)` to extract XML IDs only from the module-local `security/groups.xml` file. Cross-module group IDs (formatted as `<module>.<xml_id>`) are not resolved against Odoo's XML ID registry.
+
+### Impact
+Currently zero — none of the three custom modules (`stock_crude_oil_tank_restriction`, `mrp_component_availability_check`, `stock_landed_cost_po_check`) have a `security/` directory or `ir.model.access.csv` file.
+
+### **MANDATORY GATE: Must be fixed before any WP that adds an `ir.model.access.csv` row referencing a cross-module group.** See MODULE_REGISTRY.md SCR-001 Limitations and DECISION_LOG.md DEC-017.
+
+### Prevention
+Add prefix-based skip in `check_acl_xml_ids()`: if the group ref contains a `.` and the prefix is not the current module name, skip the lookup (cross-module ref assumed valid).

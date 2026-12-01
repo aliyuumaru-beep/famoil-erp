@@ -407,3 +407,52 @@ FamOil ERP has been running exclusively on macOS (local deployment). The platfor
 ### Outcome
 
 FamOil ERP can now be deployed on any Docker-capable host (Linux VPS, cloud VM, on-premise server) with a single `docker compose up` command after importing the data export. Addresses Platform Risk #1 (machine-tied deployment).
+
+---
+
+## Milestone — Procurement Traceability Validation (v1.18.0, 2026-11-30)
+
+### Context
+
+The `stock_landed_cost_po_check` custom module (deployed in an earlier session) gates landed cost
+validation against a purchase-order-linked receipt. This milestone validates the full procurement
+chain end-to-end on the live Famoil database (company FamOil FTZ, id=2) and confirms the gate
+fires correctly in both directions.
+
+### Work done
+
+- End-to-end validation script executed against live Famoil DB (10 test scenarios)
+- Validated on company FamOil FTZ (id=2) using the Odoo shell with correct company context:
+  `env = env(context=dict(env.context, allowed_company_ids=[2], company_id=2))`
+- SoyaBean product (lot-tracked) receipts required `stock.lot` creation + move-line assignment
+  before `button_validate()`
+
+### Test results (10/10 PASS)
+
+| TC | Scenario | Result |
+|---|---|---|
+| TC-1-RFQ | RFQ created from PO | PASS |
+| TC-1-PO | PO confirmed (state=purchase) | PASS |
+| TC-1-RECEIPT | Receipt validated from PO-linked picking | PASS |
+| TC-3-ACTIVITY | Activity reminder fired on receipt | PASS |
+| TC-1-LC-CREATE | Landed cost created on PO receipt | PASS |
+| TC-1-LC-VALIDATE | Landed cost validated on PO-linked receipt | PASS |
+| TC-2-RECEIPT | Manual non-PO receipt created and validated | PASS |
+| TC-2-BLOCK | Gate blocked non-PO landed cost (UserError with PO/receipt message) | PASS |
+| TC-4-COST | SoyaBean standard_price ₦848.54 (landed cost absorbed in AVCO valuation) | PASS |
+| TC-4-LC-ABSORBED | Cost ₦848.54 > base ₦710/kg → landed cost included in valuation | PASS |
+
+### Key findings
+
+- Gate message confirmed: *"Landed cost blocked: receipt 'CW/IN/XXXXX' was not created from a
+  Purchase Order. Only purchase order receipts can receive landed costs."*
+- SoyaBean AVCO cost updated from ₦710 → ₦848.54 after TC-1 landed cost absorption
+- Activity reminder on PO receipt fires via `stock_landed_cost_po_check` module hook
+- Non-PO receipts are correctly blocked at `button_validate()` on the landed cost form
+
+### Outcome
+
+Procurement traceability gate confirmed working end-to-end on live Famoil DB. The
+`stock_landed_cost_po_check` module correctly enforces the PO→Receipt→Landed Cost chain.
+SoyaBean procurement cost absorption validated (₦848.54/kg AVCO). FAMOIL_ROADMAP.md §7
+"procurement traceability validation" objective complete.

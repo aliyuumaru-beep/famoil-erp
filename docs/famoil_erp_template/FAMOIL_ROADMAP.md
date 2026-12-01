@@ -1,5 +1,5 @@
 # FamOil ERP Operational Roadmap
-Version: 1.2 | Last Updated: 2026-11-18
+Version: 1.4 | Last Updated: 2026-11-30
 
 PURPOSE
 This document defines:
@@ -226,12 +226,12 @@ Objectives:
 	•	purchase order approvals
 	•	vendor management and pricing
 	•	landed cost configuration
-	•	procurement traceability validation
+	•	procurement traceability validation ✅ (v1.18.0, 2026-11-30 — 10/10 PASS)
 Required deliverables:
 	•	fully functional purchase workflow
 	•	vendor pricing applied to raw material POs
-	•	landed cost validated on SoyaBean procurement
-	•	procurement documentation updated
+	•	landed cost validated on SoyaBean procurement ✅ (₦848.54/kg AVCO, 2026-11-30)
+	•	procurement documentation updated ✅ (IMPLEMENTATION_HISTORY.md v1.18.0)
 
 RESTORE DRILL — COMPLETED (2026-05-28)
 Milestone: v1.5.0-restore-validated
@@ -287,5 +287,19 @@ New operators must inspect:
 	•	BACKUP_AND_RECOVERY.md
 	•	FAMOIL_ROADMAP.md
 before implementation work begins.
+
+---
+
+12. PROCUREMENT MATURITY WORK ITEMS
+
+WP-PM-01 — Procurement Traceability Validation (ERP-AGRO)
+Scope: Record end-to-end procurement traceability validation results for the
+  stock_landed_cost_po_check module. Confirm RFQ→PO→Receipt→Landed Cost happy
+  path, non-PO receipt block, activity reminder, and landed cost cost absorption
+  all work correctly on the live Famoil DB (company FamOil FTZ, id=2).
+Deliverables:
+  - IMPLEMENTATION_HISTORY.md milestone entry with 10-test validation summary
+  - FAMOIL_ROADMAP.md §7 Procurement Maturity objectives tick-off
+Status: COMPLETE (2026-11-30 — 10/10 PASS; IMPLEMENTATION_HISTORY v1.18.0)
 
 END

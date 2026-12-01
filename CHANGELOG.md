@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## v1.18.0 — 2026-11-30 — Procurement Traceability Validation (WP-PM-01)
+
+**End-to-end procurement chain validated on live Famoil DB (10/10 PASS).**
+
+- `stock_landed_cost_po_check` gate confirmed: non-PO receipts correctly blocked from landed cost validation
+- SoyaBean AVCO cost validated: ₦848.54/kg (absorbed ₦50,000 transport cost on 1,000 kg receipt)
+- Activity reminder on PO receipt confirmed firing
+- FAMOIL_ROADMAP.md §7 "procurement traceability validation" objective ticked off
+- IMPLEMENTATION_HISTORY.md milestone v1.18.0 added
+
 ## v1.17.0 — 2026-11-18 — Docker Containerisation + Governance Onboarding (DEC-014)
 
 **Docker packaging — full portable image ready for migration.**

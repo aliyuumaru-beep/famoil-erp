@@ -18,8 +18,9 @@ only inputs are known upfront; actual outputs are weighed after each production 
 - YIELD/YYYY/XXXX sequence via `ir.sequence`
 - ACLs: MRP User (CRUD, no delete), MRP Manager (full)
 - DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
-- WP-MFG-01 7/7 smoke tests PASS; test suite: 8 unit tests covering TC-2, TC-3, TC-6, TC-7,
-  access control (manager / non-manager), and edge cases
+- WP-MFG-01 6/7 smoke tests PASS (TC-5 pivot N/A — KNOWN-GAP-002); test suite: 14 unit tests
+  covering TC-2, TC-3, TC-4, TC-6, TC-7, line immutability (create/write/unlink), and
+  access control (manager / non-manager)
 - Fixed CLAUDE.md start command: `odoo/addons` was missing from `--addons-path`
 - Installed on Famoil DB (89 modules, 0 errors)
 

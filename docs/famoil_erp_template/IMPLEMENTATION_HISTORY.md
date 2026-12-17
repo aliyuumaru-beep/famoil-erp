@@ -516,9 +516,9 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | `test_yield_pct_computation` | TC-2: oil 13.85%, cake 84.30% | WRITTEN |
 | `test_mass_balance_warning_fires_above_102pct` | TC-3 positive | WRITTEN |
 | `test_mass_balance_no_warning_within_limit` | TC-3 negative | WRITTEN |
-| `test_confirmed_record_is_readonly` | TC-6: write() raises UserError | WRITTEN |
-| `test_confirmed_record_allows_state_to_draft` | write() override allows reset path | WRITTEN |
-| `test_draft_record_is_editable` | TC-7: draft editable | WRITTEN |
+| `test_confirmed_header_is_readonly` | TC-6: write() raises UserError | WRITTEN |
+| `test_confirmed_header_allows_state_to_draft` | write() override allows reset path | WRITTEN |
+| `test_draft_header_is_editable` | TC-7: draft editable | WRITTEN |
 | `test_reset_draft_blocked_for_mrp_user` | Access control: non-manager blocked | WRITTEN |
 | `test_reset_draft_allowed_for_mrp_manager` | Access control: manager allowed | WRITTEN |
 

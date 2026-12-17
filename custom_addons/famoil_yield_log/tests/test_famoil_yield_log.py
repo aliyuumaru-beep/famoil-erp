@@ -196,3 +196,20 @@ class TestFamOilYieldLog(TransactionCase):
         batch = self._make_batch()
         with self.assertRaises(UserError):
             batch.action_confirm()
+
+    # ── ACL: MRP User cannot delete yield records (perm_unlink=0) ────────
+
+    def test_mrp_user_cannot_delete_header(self):
+        from odoo.exceptions import AccessError
+        batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        with self.assertRaises(AccessError,
+                               msg="MRP user must not be able to unlink a yield record"):
+            batch.with_user(self.mrp_user).unlink()
+
+    def test_mrp_user_cannot_delete_line(self):
+        from odoo.exceptions import AccessError
+        batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        line = batch.line_ids[0]
+        with self.assertRaises(AccessError,
+                               msg="MRP user must not be able to unlink a yield line"):
+            line.with_user(self.mrp_user).unlink()

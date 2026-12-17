@@ -487,7 +487,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
     (batch_date × product × yield_pct/actual_qty), menus under Manufacturing → Reporting → Batch Yield
   - `security/ir.model.access.csv`: MRP User (CRUD, no delete); MRP Manager (full)
   - `data/sequences.xml`: YIELD/YYYY/XXXX
-  - `tests/test_famoil_yield_log.py`: 8 unit tests (see below)
+  - `tests/test_famoil_yield_log.py`: 16 unit tests (see below)
 - DEC-017 added to DECISION_LOG.md
 - WP-MFG-01 + WP-MFG-02 added to FAMOIL_ROADMAP.md §13
 - CLAUDE.md: module list updated, active phase updated, addons path corrected
@@ -500,7 +500,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 
 | TC | Scenario | Result |
 |---|---|---|
-| TC-1 | Create batch record with 3 output lines | PASS |
+| TC-1 | Create 3 separate confirmed batch records on Famoil DB (YIELD/2026/0001 extraction 1000 kg, YIELD/2026/0002 refining 140 kg, YIELD/2026/0003 extraction 500 kg) | PASS |
 | TC-2 | Oil yield % computed correctly (138.5/1000 × 100 = 13.85%) | PASS |
 | TC-3 | Mass balance warning fires at 103% output; absent at 99.25% | PASS |
 | TC-4 | Optional MO link — record saves without MO | PASS |
@@ -509,21 +509,29 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | TC-7 | Reset to draft — `action_reset_draft()` restores state=draft | PASS |
 | TC-extra | Empty-lines confirm attempt → UserError raised correctly | PASS |
 
-**Unit test suite (`tests/test_famoil_yield_log.py` — 8 tests):**
+**Unit test suite (`tests/test_famoil_yield_log.py` — 16 tests):**
 
 | Test | Covers | Result |
 |---|---|---|
 | `test_yield_pct_computation` | TC-2: oil 13.85%, cake 84.30% | WRITTEN |
 | `test_mass_balance_warning_fires_above_102pct` | TC-3 positive | WRITTEN |
 | `test_mass_balance_no_warning_within_limit` | TC-3 negative | WRITTEN |
-| `test_confirmed_header_is_readonly` | TC-6: write() raises UserError | WRITTEN |
+| `test_mo_link_optional_saves_without_mo` | TC-4: saves without MO | WRITTEN |
+| `test_confirmed_header_is_readonly` | TC-6: header write() raises UserError | WRITTEN |
+| `test_confirmed_line_write_blocked` | TC-6: line write() raises UserError | WRITTEN |
+| `test_confirmed_line_create_blocked` | TC-6: line create() on confirmed → UserError | WRITTEN |
+| `test_confirmed_line_unlink_blocked` | TC-6: line unlink() on confirmed → UserError | WRITTEN |
 | `test_confirmed_header_allows_state_to_draft` | write() override allows reset path | WRITTEN |
-| `test_draft_header_is_editable` | TC-7: draft editable | WRITTEN |
+| `test_draft_header_is_editable` | TC-7: draft header editable | WRITTEN |
+| `test_draft_lines_add_remove` | TC-7: draft lines add/remove | WRITTEN |
 | `test_reset_draft_blocked_for_mrp_user` | Access control: non-manager blocked | WRITTEN |
 | `test_reset_draft_allowed_for_mrp_manager` | Access control: manager allowed | WRITTEN |
+| `test_confirm_empty_lines_raises` | Confirm with no output lines → UserError | WRITTEN |
+| `test_mrp_user_cannot_delete_header` | ACL: MRP User unlink header → AccessError | WRITTEN |
+| `test_mrp_user_cannot_delete_line` | ACL: MRP User unlink line → AccessError | WRITTEN |
 
 Note: `WRITTEN` = test exists in codebase; CI will execute on PR. Smoke tests executed manually
-on live Famoil DB (see above).
+on live Famoil DB (see above). Fixtures use `Product.create()` and `env.ref('uom.product_uom_kgm')` — no dependency on FamOil DB named products; suite runs on any clean Odoo 17 DB.
 
 ### Key design decisions
 

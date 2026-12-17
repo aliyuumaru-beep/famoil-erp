@@ -40,6 +40,7 @@
 | WP | WP-MFG-01 |
 | Upgrade risk | LOW — new models only; no override of Odoo core methods |
 | Known conflicts | None |
+| Template limitations | No `company_id` field — single-company deployment only. Multi-company template use requires a migration to add `company_id` and an `ir.rule` for company isolation. See DEC-017 Revisit Conditions. |
 
 ### stock_landed_cost_po_check
 | Field | Value |

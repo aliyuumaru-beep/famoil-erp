@@ -381,6 +381,18 @@ Putaway rules then route each product from `Famoil/Stock` to the correct child l
 
 ---
 
+## KNOWN-GAP-002 — famoil_yield_log: Pivot View Not Manually UI-Tested (TC-5)
+
+**Type:** Open test gap — UI validation pending
+**Introduced:** v1.19.0 (WP-MFG-01, 2026-12-17)
+**Governance reference:** G2-F04 (round 2, 2026-12-17)
+
+The pivot view on `famoil.batch.yield.line` (`Manufacturing → Reporting → Batch Yield → Yield Analysis`) was verified for XML well-formedness and correct Odoo view syntax (batch_date row, product_id col, yield_pct/actual_qty measures), but was not interactively tested in a running Odoo UI session before the governance gate.
+
+**Accepted gap:** Pivot view syntax is straightforward and mirrors established Odoo patterns. The functional risk is low — a syntax error would have been caught by XML parse check; a logic error would only affect display grouping. The pivot view will be manually verified during the first full UAT session on the Hetzner dev instance.
+
+**Resolution condition:** Mark RESOLVED after TC-5 is verified in the Odoo UI on the Hetzner dev instance (dev.clarionoil.werit.com.ng or 116.203.50.137) and noted in IMPLEMENTATION_HISTORY.md.
+
 ## KNOWN-GAP-001 — Security Scan: Comment-Line Exclusion
 
 **Type:** Accepted security-scan gap  

@@ -58,7 +58,12 @@ class FamOilBatchYield(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        # Confirmed records are immutable except for the state → draft transition
+        # Confirmed records are immutable except for the state → draft transition.
+        # Note: the state→draft path itself is not manager-gated here — that gate
+        # lives in action_reset_draft() (UI method). Direct ORM writes of
+        # {'state': 'draft'} bypass the manager check; this is an accepted trade-off
+        # documented in DEC-017. See also: FamOilBatchYieldLine.write() for line-level
+        # immutability which closes the indirect mutation path via line editing.
         confirmed = self.filtered(lambda r: r.state == 'confirmed')
         if confirmed:
             only_state_to_draft = set(vals.keys()) == {'state'} and vals.get('state') == 'draft'
@@ -121,6 +126,34 @@ class FamOilBatchYieldLine(models.Model):
                 line.yield_pct = line.actual_qty / line.yield_id.input_qty * 100.0
             else:
                 line.yield_pct = 0.0
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            parent = self.env['famoil.batch.yield'].browse(vals.get('yield_id'))
+            if parent.state == 'confirmed':
+                raise UserError(_(
+                    "Cannot add output lines to a confirmed yield record. "
+                    "Reset to draft first."
+                ))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        for rec in self.filtered(lambda r: r.yield_id.state == 'confirmed'):
+            raise UserError(_(
+                "Cannot modify output lines of a confirmed yield record. "
+                "Reset to draft first."
+            ))
+        return super().write(vals)
+
+    def unlink(self):
+        for rec in self:
+            if rec.yield_id.state == 'confirmed':
+                raise UserError(_(
+                    "Cannot delete output lines of a confirmed yield record. "
+                    "Reset to draft first."
+                ))
+        return super().unlink()
 
     @api.onchange('product_id')
     def _onchange_product(self):

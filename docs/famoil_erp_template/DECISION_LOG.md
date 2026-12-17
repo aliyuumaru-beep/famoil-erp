@@ -517,6 +517,16 @@ A wizard where the operator enters input qty → records actual outputs after pr
 - Yield % calculations are informational only — they do not update the BOM automatically. BOM updates remain a deliberate operator decision.
 - Pivot analysis depends on consistent data entry discipline by plant operators.
 
+**Accepted trade-off — ORM immutability bypass on header state→draft (DEC-017-T1):**
+The `write()` override on `famoil.batch.yield` allows `{'state': 'draft'}` writes
+to pass through without a manager group check. This is intentional: the check lives in
+`action_reset_draft()` (the UI method), which is the only sanctioned path for the UI.
+Direct ORM `write({'state': 'draft'})` bypasses the manager check. This trade-off is
+accepted for a single-operator deployment where direct ORM access requires DB credentials.
+If multi-operator XMLRPC access is added, revisit by adding a group check to the
+`write()` state→draft path and updating `test_confirmed_record_allows_state_to_draft`
+to run as a manager user.
+
 **Revisit Conditions:**
 - After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.
 - When WP-MFG-02 (Option C wizard) is scoped: use yield log data to set wizard default estimates.

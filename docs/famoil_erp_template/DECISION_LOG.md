@@ -478,3 +478,46 @@ stack is ever multi-tenant or multi-operator.
 **Revisit Conditions:**
 - If Odoo adds a native landed cost / PO linkage gate in a later Community version.
 - If the automated activity reminder causes notification fatigue — consider a cron-based consolidation instead.
+
+---
+
+## DEC-017 — Input-First Manufacturing: Batch Yield Log (Option B) + Input-Driven MO Wizard (Option C, deferred)
+
+**Decision:** Implement batch yield tracking as a lightweight custom module (`famoil_yield_log`, Option B) on the current build. An input-driven MO entry wizard (Option C) is explicitly queued as the follow-on work item once sufficient yield data has been gathered to validate yield ratios.
+
+**Date:** 2026-12-17
+
+**Status:** SPEC APPROVED — WP-MFG-01 (Option B). WP-MFG-02 (Option C) deferred.
+
+**Context — the problem:**
+Odoo standard MRP is output-first: you specify how many units to produce and the BOM back-calculates component consumption. In process manufacturing (soybean extraction), the real-world workflow is input-first: a fixed batch of soybeans enters the press; actual crude oil yield, cake yield, and waste are only known after the run. The BOM ratio (14% oil yield from mass) is a prediction that varies with seed moisture, variety, press efficiency, and operator skill. Without capturing actual per-batch data, the BOM ratio cannot be validated or improved over time.
+
+**Option B — Batch Yield Log (`famoil_yield_log`):**
+A new Odoo model (`famoil.batch.yield`) records actual inputs and outputs for each production batch alongside the existing MO. It does not change the MO creation or completion workflow. It adds:
+- One record per batch: date, input product, input qty, optional MO link
+- One line per output: product, actual qty, computed yield %
+- Pivot / list view for trend analysis
+- No change to Odoo standard manufacturing or costing flows
+
+**Option C — Input-Driven MO Entry Wizard (deferred to WP-MFG-02):**
+A wizard where the operator enters input qty → records actual outputs after processing. The wizard creates and validates the MO in the background using actual quantities. Depends on Option B data accumulation to validate default estimates.
+
+**Rationale for sequencing B before C:**
+- Option B adds tracking without changing any workflow — lowest risk.
+- Option C changes the MO entry surface — requires knowing what a "good" yield looks like before the wizard's pre-fills are trusted.
+- Doing B first gives the data to validate C's estimates before C is built.
+
+**Alternatives Considered:**
+- Option A only (procedure change, no code): no data accumulates; yield drift is invisible.
+- Option C before B: no baseline data to validate wizard estimates; risk of mis-recording MOs.
+- Native Odoo analytics: no batch yield tracking exists in Community or Enterprise.
+
+**Trade-offs:**
+- Yield records and MO records are loosely coupled (optional MO link). Tight coupling deferred.
+- Yield % calculations are informational only — they do not update the BOM automatically. BOM updates remain a deliberate operator decision.
+- Pivot analysis depends on consistent data entry discipline by plant operators.
+
+**Revisit Conditions:**
+- After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.
+- When WP-MFG-02 (Option C wizard) is scoped: use yield log data to set wizard default estimates.
+- If a second raw material (e.g., groundnut) is processed — extend `famoil_yield_log` to support multiple input product configurations.

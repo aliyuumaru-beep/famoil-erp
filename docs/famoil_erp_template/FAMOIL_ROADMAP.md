@@ -302,4 +302,81 @@ Deliverables:
   - FAMOIL_ROADMAP.md §7 Procurement Maturity objectives tick-off
 Status: COMPLETE (2026-11-30 — 10/10 PASS; IMPLEMENTATION_HISTORY v1.18.0)
 
+---
+
+13. MANUFACTURING YIELD MATURITY WORK ITEMS
+
+Decision reference: DEC-017
+
+WP-MFG-01 — Batch Yield Log Module (famoil_yield_log) [Option B]
+Scope: Build a lightweight custom Odoo module that records actual per-batch
+  production inputs and outputs alongside existing MOs. The module does NOT
+  change MO creation, completion, or costing flows. It adds a parallel data
+  capture layer for yield variance analysis and BOM ratio validation over time.
+  Governance pod: ERP-AGRO
+
+Architecture:
+  Model: famoil.batch.yield
+    - batch_date (Date, required)
+    - input_product_id (Many2one → product.product; default SoyaBean)
+    - input_qty (Float, required)
+    - input_uom_id (Many2one → uom.uom)
+    - mo_id (Many2one → mrp.production, optional — link to associated MO)
+    - state (Selection: draft / confirmed)
+    - notes (Text, optional)
+    - line_ids (One2many → famoil.batch.yield.line)
+    - Computed: total_output_qty, oil_yield_pct, cake_yield_pct, waste_pct
+      (each = line actual_qty / input_qty * 100 for the matching product)
+
+  Model: famoil.batch.yield.line
+    - yield_id (Many2one → famoil.batch.yield)
+    - product_id (Many2one → product.product, required)
+    - actual_qty (Float, required)
+    - uom_id (Many2one → uom.uom)
+    - yield_pct (Float, computed: actual_qty / parent.input_qty * 100)
+
+  Views:
+    - Form: header (date, input, MO link, state, notes), inline line_ids table,
+      computed yield % summary footer
+    - Tree/list: date, input qty, oil yield %, cake yield %, waste %, state
+    - Pivot: batch_date (row), product_id (col), yield_pct (measure) —
+      enables trend view across batches
+    - Action + menu item under Manufacturing > Reporting > Batch Yield Log
+
+  Business rules:
+    - confirmed records are read-only (no edit after confirmation)
+    - total output qty warning if sum(line actual_qty) > input_qty * 1.02
+      (mass balance sanity check — allows 2% tolerance for measurement error)
+
+Deliverables:
+  - custom_addons/famoil_yield_log/ (full Odoo module structure)
+  - Module installable on live Famoil DB without DB migration risk
+  - At least 3 manually entered test batch records on dev DB
+  - IMPLEMENTATION_HISTORY.md milestone entry
+  - MODULE_REGISTRY.md updated
+  - CLAUDE.md updated (module list + current active phase)
+  - KNOWN_ISSUES.md: no new issues introduced
+
+Test scenarios (required before gov review):
+  TC-1: Create batch record, add 3 output lines, confirm — record locks
+  TC-2: Oil yield % computed correctly (actual_qty / input_qty * 100)
+  TC-3: Total output > 102% of input → warning displayed (not block)
+  TC-4: Optional MO link — record saves with and without MO linked
+  TC-5: Pivot view opens; group by date and product renders correctly
+  TC-6: Confirmed record — all fields read-only
+  TC-7: Draft record — editable, can add/remove lines
+
+Status: PENDING — awaiting gov start
+
+---
+
+WP-MFG-02 — Input-Driven MO Entry Wizard [Option C] — DEFERRED
+Scope: A wizard that accepts input qty from the operator, creates and completes
+  the MO using actual output quantities recorded after processing, replacing the
+  standard output-first MO creation workflow for extraction stage.
+Pre-condition: Minimum 20 confirmed WP-MFG-01 yield log records must exist to
+  validate default yield estimate pre-fills in the wizard.
+Status: DEFERRED — not to be started until WP-MFG-01 is complete and yield data
+  threshold is met. DEC-017 governs the sequencing rationale.
+
 END

@@ -12,7 +12,8 @@
                             class="btn-primary"
                             invisible="state == 'confirmed'"/>
                     <button name="action_reset_draft" type="object" string="Reset to Draft"
-                            invisible="state == 'draft'"/>
+                            invisible="state == 'draft'"
+                            groups="mrp.group_mrp_manager"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,confirmed"/>
                 </header>

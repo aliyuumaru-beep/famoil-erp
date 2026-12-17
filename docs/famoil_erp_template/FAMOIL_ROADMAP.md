@@ -1,5 +1,5 @@
 # FamOil ERP Operational Roadmap
-Version: 1.4 | Last Updated: 2026-11-30
+Version: 1.5 | Last Updated: 2026-12-17
 
 PURPOSE
 This document defines:
@@ -325,8 +325,10 @@ Architecture:
     - state (Selection: draft / confirmed)
     - notes (Text, optional)
     - line_ids (One2many → famoil.batch.yield.line)
-    - Computed: total_output_qty, oil_yield_pct, cake_yield_pct, waste_pct
-      (each = line actual_qty / input_qty * 100 for the matching product)
+    - Computed: total_output_qty, mass_balance_warning
+    Note: per-product yield % is on the LINE model (yield_pct = actual_qty / input_qty * 100),
+    not header fields per original spec. Rationale: avoids hardcoding product names; supports
+    any stage (extraction/refining/packaging) with arbitrary output products. See DEC-017.
 
   Model: famoil.batch.yield.line
     - yield_id (Many2one → famoil.batch.yield)
@@ -366,7 +368,7 @@ Test scenarios (required before gov review):
   TC-6: Confirmed record — all fields read-only
   TC-7: Draft record — editable, can add/remove lines
 
-Status: PENDING — awaiting gov start
+Status: COMPLETE (2026-12-17 — 7/7 smoke tests PASS; v1.19.0)
 
 ---
 

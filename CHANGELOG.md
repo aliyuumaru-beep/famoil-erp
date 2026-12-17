@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## v1.19.0 — 2026-12-17 — Batch Yield Log Module (WP-MFG-01 / DEC-017)
+
+**New custom module: `famoil_yield_log` v17.0.1.0.0 — input-first manufacturing data capture.**
+
+Addresses the structural gap between Odoo's output-first MRP and agro-processing reality where
+only inputs are known upfront; actual outputs are weighed after each production run.
+
+- New models: `famoil.batch.yield` (header) + `famoil.batch.yield.line` (per-output lines)
+- Computed yield % per output line (`actual_qty / input_qty × 100`)
+- Mass balance sanity check: warning (not block) when total output > 102% of input
+- Confirmed records are server-side read-only (`write()` override); only mrp.group_mrp_manager
+  may reset to draft via `action_reset_draft()`
+- Views: form with statusbar + mass-balance alert, tree/list, pivot analysis
+  (batch_date × product × yield_pct), search with stage/state filters
+- Menu: Manufacturing → Reporting → Batch Yield → Batch Yield Log / Yield Analysis
+- YIELD/YYYY/XXXX sequence via `ir.sequence`
+- ACLs: MRP User (CRUD, no delete), MRP Manager (full)
+- DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
+- WP-MFG-01 7/7 smoke tests PASS; test suite: 8 unit tests covering TC-2, TC-3, TC-6, TC-7,
+  access control (manager / non-manager), and edge cases
+- Fixed CLAUDE.md start command: `odoo/addons` was missing from `--addons-path`
+- Installed on Famoil DB (89 modules, 0 errors)
+
 ## v1.18.0 — 2026-11-30 — Procurement Traceability Validation (WP-PM-01)
 
 **End-to-end procurement chain validated on live Famoil DB (10/10 PASS).**

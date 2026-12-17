@@ -57,6 +57,18 @@ class FamOilBatchYield(models.Model):
                 )
         return super().create(vals_list)
 
+    def write(self, vals):
+        # Confirmed records are immutable except for the state → draft transition
+        confirmed = self.filtered(lambda r: r.state == 'confirmed')
+        if confirmed:
+            only_state_to_draft = set(vals.keys()) == {'state'} and vals.get('state') == 'draft'
+            if not only_state_to_draft:
+                raise UserError(_(
+                    "Confirmed yield records are read-only. "
+                    "Reset to draft before making changes."
+                ))
+        return super().write(vals)
+
     @api.onchange('input_product_id')
     def _onchange_input_product(self):
         if self.input_product_id:
@@ -69,6 +81,11 @@ class FamOilBatchYield(models.Model):
             rec.state = 'confirmed'
 
     def action_reset_draft(self):
+        # Only manufacturing managers may reopen confirmed records
+        if not self.env.user.has_group('mrp.group_mrp_manager'):
+            raise UserError(_(
+                "Only a Manufacturing Manager can reset a confirmed yield record to draft."
+            ))
         for rec in self:
             rec.state = 'draft'
 

@@ -4,7 +4,7 @@
     'category': 'Manufacturing',
     'summary': 'Records actual per-batch input/output quantities for yield variance analysis',
     'author': 'FamOil FTZ',
-    'depends': ['mrp'],
+    'depends': ['mrp', 'uom'],
     'data': [
         'security/ir.model.access.csv',
         'data/sequences.xml',

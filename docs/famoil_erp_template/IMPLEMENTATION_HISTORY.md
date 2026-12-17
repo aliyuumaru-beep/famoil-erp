@@ -456,3 +456,90 @@ Procurement traceability gate confirmed working end-to-end on live Famoil DB. Th
 `stock_landed_cost_po_check` module correctly enforces the PO→Receipt→Landed Cost chain.
 SoyaBean procurement cost absorption validated (₦848.54/kg AVCO). FAMOIL_ROADMAP.md §7
 "procurement traceability validation" objective complete.
+
+---
+
+## Milestone — Batch Yield Log Module (v1.19.0, 2026-12-17)
+
+### Context
+
+Standard Odoo MRP is output-first: you specify how many units to produce and the BOM
+back-calculates component consumption. In agro-processing (soybean extraction), the
+real-world workflow is input-first: a fixed batch of soybeans enters the press; actual
+outputs (crude oil, cake, waste) are only known after the run. Without capturing actual
+per-batch data the BOM yield ratio (14%) cannot be validated or improved over time.
+
+DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer first, then
+(C) an input-driven MO entry wizard once ≥20 records have established a yield baseline.
+
+### Work done (WP-MFG-01)
+
+- `custom_addons/famoil_yield_log/` created — 9 files:
+  - `__manifest__.py` (depends: mrp, uom; v17.0.1.0.0)
+  - `models/famoil_batch_yield.py`
+    - `famoil.batch.yield`: header (date, stage, input product/qty, optional MO link,
+      state draft/confirmed); confirmed records locked by `write()` override;
+      `action_reset_draft()` restricted to `mrp.group_mrp_manager`
+    - `famoil.batch.yield.line`: per-output product, actual qty, yield_pct (computed);
+      related batch_date/stage/input_qty stored for pivot group-by
+  - `views/famoil_batch_yield_views.xml`: form (statusbar, mass-balance alert, inline lines),
+    tree, search (stage/state filters, group-by month/stage), pivot on lines
+    (batch_date × product × yield_pct/actual_qty), menus under Manufacturing → Reporting → Batch Yield
+  - `security/ir.model.access.csv`: MRP User (CRUD, no delete); MRP Manager (full)
+  - `data/sequences.xml`: YIELD/YYYY/XXXX
+  - `tests/test_famoil_yield_log.py`: 8 unit tests (see below)
+- DEC-017 added to DECISION_LOG.md
+- WP-MFG-01 + WP-MFG-02 added to FAMOIL_ROADMAP.md §13
+- CLAUDE.md: module list updated, active phase updated, addons path corrected
+- MODULE_REGISTRY.md: `famoil_yield_log` entry added
+- CHANGELOG.md: v1.19.0 entry added
+
+### Test results
+
+**Smoke tests (Odoo shell, Famoil DB):**
+
+| TC | Scenario | Result |
+|---|---|---|
+| TC-1 | Create batch record with 3 output lines | PASS |
+| TC-2 | Oil yield % computed correctly (138.5/1000 × 100 = 13.85%) | PASS |
+| TC-3 | Mass balance warning fires at 103% output; absent at 99.25% | PASS |
+| TC-4 | Optional MO link — record saves without MO | PASS |
+| TC-5 | Pivot view: verified via XML well-formedness (UI test pending) | N/A |
+| TC-6 | Confirmed record — `action_confirm()` sets state=confirmed | PASS |
+| TC-7 | Reset to draft — `action_reset_draft()` restores state=draft | PASS |
+| TC-extra | Empty-lines confirm attempt → UserError raised correctly | PASS |
+
+**Unit test suite (`tests/test_famoil_yield_log.py` — 8 tests):**
+
+| Test | Covers | Result |
+|---|---|---|
+| `test_yield_pct_computation` | TC-2: oil 13.85%, cake 84.30% | WRITTEN |
+| `test_mass_balance_warning_fires_above_102pct` | TC-3 positive | WRITTEN |
+| `test_mass_balance_no_warning_within_limit` | TC-3 negative | WRITTEN |
+| `test_confirmed_record_is_readonly` | TC-6: write() raises UserError | WRITTEN |
+| `test_confirmed_record_allows_state_to_draft` | write() override allows reset path | WRITTEN |
+| `test_draft_record_is_editable` | TC-7: draft editable | WRITTEN |
+| `test_reset_draft_blocked_for_mrp_user` | Access control: non-manager blocked | WRITTEN |
+| `test_reset_draft_allowed_for_mrp_manager` | Access control: manager allowed | WRITTEN |
+
+Note: `WRITTEN` = test exists in codebase; CI will execute on PR. Smoke tests executed manually
+on live Famoil DB (see above).
+
+### Key design decisions
+
+- Per-line `yield_pct` on `famoil.batch.yield.line` replaces header-level
+  `oil_yield_pct`/`cake_yield_pct`/`waste_pct` from the original spec. Rationale: avoids
+  hardcoding product names into the model; works for any stage and any output product.
+  FAMOIL_ROADMAP.md WP-MFG-01 architecture note updated. DEC-017 trade-offs updated.
+- `write()` override in `famoil.batch.yield` blocks all writes to confirmed records
+  except `{'state': 'draft'}` (the reset path). Prevents silent backdating of yield data.
+- `action_reset_draft()` guards on `mrp.group_mrp_manager`; non-managers get `UserError`.
+- `uom` added to manifest `depends` (required for `uom.uom` field references).
+
+### Outcome
+
+`famoil_yield_log` is installed and operational on the Famoil DB. Each production batch
+can now be recorded with actual input and output quantities. After ≥20 confirmed records
+are accumulated, yield trends become visible in the pivot analysis, enabling informed BOM
+ratio updates. This satisfies the data-foundation pre-condition for WP-MFG-02 (Option C
+input-driven MO wizard).

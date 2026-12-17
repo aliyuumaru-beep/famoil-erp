@@ -27,7 +27,7 @@
 ```bash
 source odoo/venv/bin/activate
 python odoo/odoo-bin -d Famoil -r odoo \
-  --addons-path=odoo/odoo/addons,custom_addons,docker/oca_addons
+  --addons-path=odoo/odoo/addons,odoo/addons,custom_addons,docker/oca_addons
 ```
 
 ---
@@ -36,7 +36,7 @@ python odoo/odoo-bin -d Famoil -r odoo \
 
 **Current phase:** Phase 4 — COMPLETE. All phases 1–4 operational. Restore validation COMPLETE.
 
-**Current active phase:** Dispatch & Logistics Maturity.
+**Current active phase:** Manufacturing Yield Maturity (WP-MFG-01). Dispatch & Logistics next.
 
 **Sales workflow progress — COMPLETE (v1.16.0):**
 - [x] Product list prices — RSO 25L ₦127k, RSO 5L ₦33k, Soya Cake ₦500/kg, Crude Soya Oil ₦4,500/kg
@@ -113,6 +113,7 @@ See: `docs/operations/RESTORE_DRILL.md` for full drill reports.
 
 | Module                            | Purpose                                        | Version      |
 |----------------------------------|------------------------------------------------|--------------|
+| `famoil_yield_log`               | Batch yield log — input/output per batch       | 17.0.1.0.0   |
 | `stock_crude_oil_tank_restriction`| Blocks non-Crude-Oil into Crude Oil Tanks      | 17.0.1.1.0   |
 | `mrp_component_availability_check`| Blocks MO completion if components short      | current      |
 | `accounting_pdf_reports`          | PDF accounting reports                        | third-party  |

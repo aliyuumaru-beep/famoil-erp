@@ -27,6 +27,20 @@
 | Upgrade risk | MEDIUM — sanity check method may change across Odoo versions |
 | Known conflicts | None |
 
+### famoil_yield_log
+| Field | Value |
+|-------|-------|
+| Version | 17.0.1.0.0 |
+| Purpose | Records actual per-batch input/output quantities for yield variance analysis (Option B, DEC-017) |
+| Models | `famoil.batch.yield` (header), `famoil.batch.yield.line` (output lines per product) |
+| Menu | Manufacturing → Reporting → Batch Yield → Batch Yield Log / Yield Analysis |
+| Key features | Stage selection (Extraction/Refining/Packaging), computed yield %, mass balance 2% warning, pivot analysis on confirmed records, optional MO link |
+| Override points | None — no existing model overrides |
+| Decision | DEC-017 |
+| WP | WP-MFG-01 |
+| Upgrade risk | LOW — new models only; no override of Odoo core methods |
+| Known conflicts | None |
+
 ### stock_landed_cost_po_check
 | Field | Value |
 |-------|-------|

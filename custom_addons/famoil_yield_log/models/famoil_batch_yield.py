@@ -1,0 +1,111 @@
+from odoo import api, fields, models, _
+from odoo.exceptions import UserError
+
+
+class FamOilBatchYield(models.Model):
+    _name = 'famoil.batch.yield'
+    _description = 'Batch Yield Record'
+    _order = 'batch_date desc, id desc'
+    _rec_name = 'name'
+
+    name = fields.Char(string='Reference', readonly=True, default='New', copy=False)
+    batch_date = fields.Date(string='Batch Date', required=True, default=fields.Date.today)
+    stage = fields.Selection([
+        ('extraction', 'Extraction'),
+        ('refining', 'Refining'),
+        ('packaging', 'Packaging'),
+    ], string='Stage', required=True)
+    input_product_id = fields.Many2one(
+        'product.product', string='Input Product', required=True,
+        domain=[('type', 'in', ['product', 'consu'])],
+    )
+    input_qty = fields.Float(string='Input Quantity', required=True, digits=(16, 3))
+    input_uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True)
+    mo_id = fields.Many2one(
+        'mrp.production', string='Manufacturing Order',
+        domain=[('state', 'not in', ['draft', 'cancel'])],
+    )
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('confirmed', 'Confirmed'),
+    ], string='Status', default='draft', required=True, index=True)
+    notes = fields.Text(string='Notes')
+    line_ids = fields.One2many('famoil.batch.yield.line', 'yield_id', string='Output Lines')
+
+    total_output_qty = fields.Float(
+        string='Total Output Qty', compute='_compute_totals', store=True, digits=(16, 3),
+    )
+    mass_balance_warning = fields.Boolean(
+        string='Mass Balance Warning', compute='_compute_totals', store=True,
+    )
+
+    @api.depends('line_ids.actual_qty', 'input_qty')
+    def _compute_totals(self):
+        for rec in self:
+            total = sum(rec.line_ids.mapped('actual_qty'))
+            rec.total_output_qty = total
+            rec.mass_balance_warning = bool(
+                rec.input_qty > 0 and total > rec.input_qty * 1.02
+            )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = (
+                    self.env['ir.sequence'].next_by_code('famoil.batch.yield') or 'New'
+                )
+        return super().create(vals_list)
+
+    @api.onchange('input_product_id')
+    def _onchange_input_product(self):
+        if self.input_product_id:
+            self.input_uom_id = self.input_product_id.uom_id
+
+    def action_confirm(self):
+        for rec in self:
+            if not rec.line_ids:
+                raise UserError(_("Cannot confirm: no output lines recorded."))
+            rec.state = 'confirmed'
+
+    def action_reset_draft(self):
+        for rec in self:
+            rec.state = 'draft'
+
+
+class FamOilBatchYieldLine(models.Model):
+    _name = 'famoil.batch.yield.line'
+    _description = 'Batch Yield Output Line'
+    _order = 'yield_id, id'
+
+    yield_id = fields.Many2one(
+        'famoil.batch.yield', string='Yield Record',
+        required=True, ondelete='cascade', index=True,
+    )
+    product_id = fields.Many2one(
+        'product.product', string='Output Product', required=True,
+        domain=[('type', 'in', ['product', 'consu'])],
+    )
+    actual_qty = fields.Float(string='Actual Qty', required=True, digits=(16, 3))
+    uom_id = fields.Many2one('uom.uom', string='Unit of Measure')
+    yield_pct = fields.Float(
+        string='Yield %', compute='_compute_yield_pct', store=True, digits=(5, 2),
+    )
+
+    # Related fields stored for pivot/group-by without joining through yield_id
+    batch_date = fields.Date(related='yield_id.batch_date', store=True, index=True)
+    stage = fields.Selection(related='yield_id.stage', store=True, index=True)
+    input_qty = fields.Float(related='yield_id.input_qty', store=True)
+
+    @api.depends('actual_qty', 'yield_id.input_qty')
+    def _compute_yield_pct(self):
+        for line in self:
+            if line.yield_id.input_qty:
+                line.yield_pct = line.actual_qty / line.yield_id.input_qty * 100.0
+            else:
+                line.yield_pct = 0.0
+
+    @api.onchange('product_id')
+    def _onchange_product(self):
+        if self.product_id:
+            self.uom_id = self.product_id.uom_id

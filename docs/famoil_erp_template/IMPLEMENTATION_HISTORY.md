@@ -530,8 +530,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | `test_reset_draft_blocked_for_mrp_user` | Access control: non-manager blocked | PASS |
 | `test_reset_draft_allowed_for_mrp_manager` | Access control: manager allowed | PASS |
 | `test_confirm_empty_lines_raises` | Confirm with no output lines → UserError | PASS |
-| `test_mrp_user_cannot_delete_header` | ACL: MRP User unlink header → AccessError | PASS |
-| `test_mrp_user_cannot_delete_header` | ACL: MRP User unlink header → AccessError (header perm_unlink=0) | PASS |
+| `test_mrp_user_cannot_delete_header` | ACL: MRP User unlink header → AccessError (perm_unlink=0) | PASS |
 | `test_mrp_user_can_delete_draft_line` | ACL: MRP User unlinks draft line → succeeds (ORM guard handles confirmed) | PASS |
 | `test_mrp_user_cannot_delete_confirmed_line` | ACL+ORM: MRP User unlink confirmed line → UserError | PASS |
 | `test_confirmed_header_allows_state_to_draft_for_manager` | Manager write({state:draft}) succeeds | PASS |

@@ -45,7 +45,9 @@ class FamOilBatchYield(models.Model):
             if rec.input_uom_id:
                 total = sum(
                     (line.uom_id._compute_quantity(line.actual_qty, rec.input_uom_id)
-                     if line.uom_id else line.actual_qty)
+                     if line.uom_id
+                        and line.uom_id.category_id == rec.input_uom_id.category_id
+                     else line.actual_qty)
                     for line in rec.line_ids
                 )
             else:
@@ -188,7 +190,9 @@ class FamOilBatchYieldLine(models.Model):
     def _compute_yield_pct(self):
         for line in self:
             if line.yield_id.input_qty:
-                if line.uom_id and line.yield_id.input_uom_id:
+                if (line.uom_id and line.yield_id.input_uom_id
+                        and line.uom_id.category_id
+                            == line.yield_id.input_uom_id.category_id):
                     actual = line.uom_id._compute_quantity(
                         line.actual_qty, line.yield_id.input_uom_id
                     )

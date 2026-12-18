@@ -619,12 +619,15 @@ As of v1.19.0 (2026-12-18), server-side constraints were added:
 
 **Deployment and rollback (DEC-017-V6):**
 `famoil_yield_log` can be uninstalled from the Famoil DB without data loss to other modules:
-1. Remove/rename the module directory from `custom_addons/famoil_yield_log/`
-2. Run: `python odoo/odoo-bin -d Famoil -r odoo --stop-after-init` with the updated addons path
-   (Odoo will mark the module as "to remove" and uninstall it on the next database update)
-   OR use the Odoo UI: Settings → Apps → Batch Yield Log → Uninstall
-3. All `famoil.batch.yield` and `famoil.batch.yield.line` records will be deleted.
-4. If records must be preserved, dump them first: `SELECT * FROM famoil_batch_yield;`
+1. If records must be preserved, dump them first: `SELECT * FROM famoil_batch_yield;`
+2. Uninstall the module FIRST — via the Odoo UI (Settings → Apps → Batch Yield Log →
+   Uninstall) or via CLI: `python odoo/odoo-bin -d Famoil -r odoo -u famoil_yield_log
+   --stop-after-init` and then confirm removal via the Apps menu.
+   This drops the DB tables and removes the module from `ir.module.module`.
+3. Only after the DB uninstall completes: remove or rename the module directory
+   `custom_addons/famoil_yield_log/`. Removing it before uninstall leaves the module
+   registered in the DB as a broken reference.
+4. All `famoil.batch.yield` and `famoil.batch.yield.line` records will be deleted by step 2.
 5. Rollback to pre-install state: restore from `famoil_20261217_2005` (19MB, recorded in
    `backups/BACKUP_MANIFEST.md`) using `scripts/restore_famoil.sh`.
 

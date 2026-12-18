@@ -57,7 +57,17 @@ class FamOilBatchYield(models.Model):
                 )
         return super().create(vals_list)
 
+    def _check_lines_before_confirm(self):
+        for rec in self:
+            if not rec.line_ids:
+                raise UserError(_("Cannot confirm: no output lines recorded."))
+
     def write(self, vals):
+        # Guard state→confirmed: enforce line check at ORM level so direct
+        # write({'state':'confirmed'}) is equivalent to action_confirm().
+        if vals.get('state') == 'confirmed':
+            self.filtered(lambda r: r.state != 'confirmed')._check_lines_before_confirm()
+
         confirmed = self.filtered(lambda r: r.state == 'confirmed')
         if confirmed:
             only_state_to_draft = set(vals.keys()) == {'state'} and vals.get('state') == 'draft'
@@ -66,8 +76,8 @@ class FamOilBatchYield(models.Model):
                     "Confirmed yield records are read-only. "
                     "Reset to draft before making changes."
                 ))
-            # Manager check enforced at ORM level (not only in action_reset_draft)
-            # so that XMLRPC/direct ORM callers also respect the gate.
+            # Manager check enforced at ORM level so XMLRPC/direct-ORM callers
+            # also respect the gate (not only action_reset_draft UI method).
             if not self.env.user.has_group('mrp.group_mrp_manager'):
                 raise UserError(_(
                     "Only a Manufacturing Manager can reset a confirmed yield record to draft."
@@ -88,13 +98,12 @@ class FamOilBatchYield(models.Model):
             self.input_uom_id = self.input_product_id.uom_id
 
     def action_confirm(self):
+        self._check_lines_before_confirm()
         for rec in self:
-            if not rec.line_ids:
-                raise UserError(_("Cannot confirm: no output lines recorded."))
             rec.state = 'confirmed'
 
     def action_reset_draft(self):
-        # Only manufacturing managers may reopen confirmed records
+        # Defence-in-depth: UI-level check; ORM-level check is in write().
         if not self.env.user.has_group('mrp.group_mrp_manager'):
             raise UserError(_(
                 "Only a Manufacturing Manager can reset a confirmed yield record to draft."
@@ -147,6 +156,13 @@ class FamOilBatchYieldLine(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        # Block re-parenting a line into or out of a confirmed record
+        if 'yield_id' in vals:
+            new_parent = self.env['famoil.batch.yield'].browse(vals['yield_id'])
+            if new_parent.state == 'confirmed':
+                raise UserError(_(
+                    "Cannot move an output line into a confirmed yield record."
+                ))
         for rec in self.filtered(lambda r: r.yield_id.state == 'confirmed'):
             raise UserError(_(
                 "Cannot modify output lines of a confirmed yield record. "

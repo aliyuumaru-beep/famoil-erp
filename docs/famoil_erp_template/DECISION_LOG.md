@@ -543,6 +543,17 @@ raises `UserError`. This closes the previously documented XMLRPC bypass risk.
 Tests: `test_confirmed_header_allows_state_to_draft_for_manager` (manager succeeds),
 `test_mrp_user_cannot_reset_draft_via_orm` (non-manager blocked).
 
+**UoM validity note (DEC-017-U1):**
+The mass balance warning and `yield_pct` computation (`actual_qty / input_qty × 100`) assume
+all quantities use the same unit of measure (currently kg for all FamOil production stages).
+If a future stage logs outputs in litres or units (e.g., packaged bottles), the computed
+percentages and mass balance will be numerically incorrect without UoM conversion. Restriction:
+mass balance and yield % are valid only for stages where all inputs and outputs share the same
+base UoM. For FamOil: Extraction (kg), Refining (kg) — both valid. Packaging (bottles/litres)
+is offered as a stage option but its yield % should be interpreted as "output units per kg
+input", not a true mass yield. This is a known template limitation; conversion should be added
+when packaging stage is operationalised.
+
 **Revisit Conditions:**
 - After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.
 - When WP-MFG-02 (Option C wizard) is scoped: use yield log data to set wizard default estimates.

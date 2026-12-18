@@ -53,7 +53,8 @@
                                    readonly="state == 'confirmed'">
                                 <tree editable="bottom">
                                     <field name="product_id"/>
-                                    <field name="actual_qty" string="Actual Qty (kg)"/>
+                                    <field name="actual_qty" string="Actual Qty"/>
+                                    <field name="uom_id" string="UoM"/>
                                     <field name="uom_id" groups="uom.group_uom"/>
                                     <field name="yield_pct" string="Yield %" readonly="1"
                                            widget="float" digits="[5,2]"/>

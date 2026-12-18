@@ -213,6 +213,65 @@ class TestFamOilYieldLog(TransactionCase):
         with self.assertRaises(UserError):
             batch.action_confirm()
 
+    # ── Direct ORM confirm blocked without lines ──────────────────────────
+
+    def test_direct_orm_confirm_without_lines_blocked(self):
+        batch = self._make_batch()
+        with self.assertRaises(UserError,
+                               msg="Direct ORM write({'state':'confirmed'}) without lines must raise UserError"):
+            batch.write({'state': 'confirmed'})
+
+    def test_direct_orm_confirm_with_lines_succeeds(self):
+        batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        batch.write({'state': 'confirmed'})
+        self.assertEqual(batch.state, 'confirmed')
+
+    # ── Line re-parenting into confirmed parent blocked ───────────────────
+
+    def test_line_reparent_into_confirmed_blocked(self):
+        confirmed_batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        confirmed_batch.action_confirm()
+        draft_batch = self._make_batch(lines=[(self.p_cake, 843.0)])
+        line = draft_batch.line_ids[0]
+        with self.assertRaises(UserError,
+                               msg="Re-parenting a line into a confirmed batch must raise UserError"):
+            line.write({'yield_id': confirmed_batch.id})
+
+    # ── Non-MRP user cannot access yield records (ACL) ───────────────────
+
+    def test_non_mrp_user_cannot_create_yield_record(self):
+        from odoo.exceptions import AccessError
+        plain_user = self.env['res.users'].create({
+            'name': 'Test Plain User',
+            'login': 'test_plain_user_yield@test.local',
+            'groups_id': [(6, 0, [])],
+        })
+        with self.assertRaises(AccessError,
+                               msg="User with no MRP group must not create yield records"):
+            self.env['famoil.batch.yield'].with_user(plain_user).create({
+                'batch_date': '2026-12-18',
+                'stage': 'extraction',
+                'input_product_id': self.p_input.id,
+                'input_qty': 100.0,
+                'input_uom_id': self.kg.id,
+            })
+
+    # ── MRP User can create and confirm ──────────────────────────────────
+
+    def test_mrp_user_can_create_batch(self):
+        from odoo.exceptions import AccessError
+        try:
+            batch = self.env['famoil.batch.yield'].with_user(self.mrp_user).create({
+                'batch_date': '2026-12-18',
+                'stage': 'extraction',
+                'input_product_id': self.p_input.id,
+                'input_qty': 200.0,
+                'input_uom_id': self.kg.id,
+            })
+            self.assertTrue(batch.id, "MRP User must be able to create a yield record")
+        except AccessError:
+            self.fail("MRP User must be able to create a yield record")
+
     # ── ACL: MRP User cannot delete yield records (perm_unlink=0) ────────
 
     def test_mrp_user_cannot_delete_header(self):

@@ -18,7 +18,7 @@ only inputs are known upfront; actual outputs are weighed after each production 
 - YIELD/YYYY/XXXX sequence via `ir.sequence`
 - ACLs: MRP User (CRUD, no delete), MRP Manager (full)
 - DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
-- WP-MFG-01 6/7 smoke tests PASS (TC-5 pivot N/A — KNOWN-GAP-002); test suite: 18 unit tests
+- WP-MFG-01 6/7 smoke tests PASS (TC-5 pivot N/A — KNOWN-GAP-002); test suite: 23 unit tests
   covering TC-2, TC-3, TC-4, TC-6, TC-7, line immutability (create/write/unlink), and
   access control (manager / non-manager)
 - Security tightened (round 6): `write()` state→draft path now enforces `mrp.group_mrp_manager`

@@ -535,15 +535,13 @@ child and is also blocked for MRP Users. If an MRP User enters the wrong product
 correct it by modifying the existing line rather than deleting it. This design preserves
 the full audit trail of all data entry activity.
 
-**Accepted trade-off — ORM immutability bypass on header state→draft (DEC-017-T1):**
-The `write()` override on `famoil.batch.yield` allows `{'state': 'draft'}` writes
-to pass through without a manager group check. This is intentional: the check lives in
-`action_reset_draft()` (the UI method), which is the only sanctioned path for the UI.
-Direct ORM `write({'state': 'draft'})` bypasses the manager check. This trade-off is
-accepted for a single-operator deployment where direct ORM access requires DB credentials.
-If multi-operator XMLRPC access is added, revisit by adding a group check to the
-`write()` state→draft path and updating `test_confirmed_record_allows_state_to_draft`
-to run as a manager user.
+**Security note — ORM manager gate for state→draft (DEC-017-T1, resolved):**
+As of round-6 (2026-12-18), the `write()` override on `famoil.batch.yield` enforces
+`mrp.group_mrp_manager` for the state→draft transition at the ORM level (not only in
+`action_reset_draft()`). Direct ORM `write({'state': 'draft'})` by a non-manager now
+raises `UserError`. This closes the previously documented XMLRPC bypass risk.
+Tests: `test_confirmed_header_allows_state_to_draft_for_manager` (manager succeeds),
+`test_mrp_user_cannot_reset_draft_via_orm` (non-manager blocked).
 
 **Revisit Conditions:**
 - After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.

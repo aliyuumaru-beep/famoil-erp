@@ -58,12 +58,6 @@ class FamOilBatchYield(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        # Confirmed records are immutable except for the state → draft transition.
-        # Note: the state→draft path itself is not manager-gated here — that gate
-        # lives in action_reset_draft() (UI method). Direct ORM writes of
-        # {'state': 'draft'} bypass the manager check; this is an accepted trade-off
-        # documented in DEC-017. See also: FamOilBatchYieldLine.write() for line-level
-        # immutability which closes the indirect mutation path via line editing.
         confirmed = self.filtered(lambda r: r.state == 'confirmed')
         if confirmed:
             only_state_to_draft = set(vals.keys()) == {'state'} and vals.get('state') == 'draft'
@@ -72,7 +66,21 @@ class FamOilBatchYield(models.Model):
                     "Confirmed yield records are read-only. "
                     "Reset to draft before making changes."
                 ))
+            # Manager check enforced at ORM level (not only in action_reset_draft)
+            # so that XMLRPC/direct ORM callers also respect the gate.
+            if not self.env.user.has_group('mrp.group_mrp_manager'):
+                raise UserError(_(
+                    "Only a Manufacturing Manager can reset a confirmed yield record to draft."
+                ))
         return super().write(vals)
+
+    def unlink(self):
+        for rec in self:
+            if rec.state == 'confirmed':
+                raise UserError(_(
+                    "Cannot delete a confirmed yield record. Reset to draft first."
+                ))
+        return super().unlink()
 
     @api.onchange('input_product_id')
     def _onchange_input_product(self):

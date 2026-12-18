@@ -146,12 +146,28 @@ class TestFamOilYieldLog(TransactionCase):
                                msg="Delete line of confirmed batch must raise UserError"):
             line.unlink()
 
-    def test_confirmed_header_allows_state_to_draft(self):
-        # write({'state': 'draft'}) must pass through the write() guard
+    def test_confirmed_header_allows_state_to_draft_for_manager(self):
+        # Manager write({'state': 'draft'}) must pass through the write() guard
         batch = self._make_batch(lines=[(self.p_oil, 140.0)])
         batch.action_confirm()
-        batch.write({'state': 'draft'})
+        batch.with_user(self.mrp_manager).write({'state': 'draft'})
         self.assertEqual(batch.state, 'draft')
+
+    def test_mrp_user_cannot_reset_draft_via_orm(self):
+        # Direct ORM write({'state': 'draft'}) by an MRP User must be blocked
+        batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        batch.action_confirm()
+        with self.assertRaises(UserError,
+                               msg="MRP user direct ORM state→draft must raise UserError"):
+            batch.with_user(self.mrp_user).write({'state': 'draft'})
+
+    def test_confirmed_header_unlink_blocked(self):
+        # Even a manager cannot delete a confirmed record without resetting to draft first
+        batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        batch.action_confirm()
+        with self.assertRaises(UserError,
+                               msg="Unlink on confirmed header must raise UserError"):
+            batch.with_user(self.mrp_manager).unlink()
 
     # ── TC-7: draft record is editable ───────────────────────────────────
 

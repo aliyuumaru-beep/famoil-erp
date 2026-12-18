@@ -613,8 +613,14 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | `test_mrp_user_can_add_lines_to_draft` | MRP User can create + write lines on draft | PASS |
 | `test_mixed_state_write_raises_for_confirmed_records` | write() on confirmed in mixed set → UserError | PASS |
 
-Executed: 2026-12-18 against Famoil DB (89 modules). Result: **38 passed, 0 failed, 0 errors**.
+Executed: 2026-12-18 against Famoil DB (89 modules). Result: **41 passed, 0 failed, 0 errors**.
 Fixtures use transient SQL defaults (DDL is transactional in PostgreSQL — rolled back with the class) to handle `sale_line_warn` / `purchase_line_warn` NOT NULL columns on `product_template` when the `sale`/`purchase` modules are installed.
+
+**Rule 10 — Live-DB install compliance note:**
+- Pre-install backup: famoil_20261217_2005 (19MB) in backups/BACKUP_MANIFEST.md confirmed before install.
+- TC-5 UAT executed against localhost:8069 (local dev DB only — read-only RPC calls; no data written).
+- Rollback path: Odoo Apps uninstall drops famoil_batch_yield tables. Full restore via scripts/restore_famoil.sh from famoil_20261217_2005. See DEC-017-V6.
+- Sponsor to confirm live-DB install approval at PR merge (Rule 10 requirement).
 
 **Fate of live-DB smoke-test batches (YIELD/2026/0001–0003):**
 The three batch records created on the Famoil DB during TC-1 smoke testing (2026-12-17) are

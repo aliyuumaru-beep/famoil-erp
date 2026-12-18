@@ -1,5 +1,5 @@
 from odoo.tests.common import TransactionCase
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 
 class TestFamOilYieldLog(TransactionCase):
@@ -272,7 +272,6 @@ class TestFamOilYieldLog(TransactionCase):
     # ── Non-MRP user cannot access yield records (ACL) ───────────────────
 
     def test_non_mrp_user_cannot_create_yield_record(self):
-        from odoo.exceptions import AccessError
         plain_user = self.env['res.users'].create({
             'name': 'Test Plain User',
             'login': 'test_plain_user_yield@test.local',
@@ -291,7 +290,6 @@ class TestFamOilYieldLog(TransactionCase):
     # ── MRP User can create and confirm ──────────────────────────────────
 
     def test_mrp_user_can_create_batch(self):
-        from odoo.exceptions import AccessError
         try:
             batch = self.env['famoil.batch.yield'].with_user(self.mrp_user).create({
                 'batch_date': '2026-12-18',
@@ -307,7 +305,6 @@ class TestFamOilYieldLog(TransactionCase):
     # ── ACL: MRP User cannot delete yield records (perm_unlink=0) ────────
 
     def test_mrp_user_cannot_delete_header(self):
-        from odoo.exceptions import AccessError
         batch = self._make_batch(lines=[(self.p_oil, 140.0)])
         with self.assertRaises(AccessError,
                                msg="MRP user must not be able to unlink a yield record"):
@@ -316,7 +313,6 @@ class TestFamOilYieldLog(TransactionCase):
     # ── Quantity and UoM constraints ─────────────────────────────────────────
 
     def test_nonpositive_input_qty_blocked(self):
-        from odoo.exceptions import ValidationError
         with self.assertRaises(ValidationError,
                                msg="Input qty=0 must raise ValidationError"):
             self.env['famoil.batch.yield'].create({
@@ -328,7 +324,6 @@ class TestFamOilYieldLog(TransactionCase):
             })
 
     def test_nonpositive_output_qty_blocked(self):
-        from odoo.exceptions import ValidationError
         batch = self._make_batch()
         with self.assertRaises(ValidationError,
                                msg="actual_qty=0 must raise ValidationError"):
@@ -340,7 +335,6 @@ class TestFamOilYieldLog(TransactionCase):
             })
 
     def test_uom_category_mismatch_blocked(self):
-        from odoo.exceptions import ValidationError
         # Units of measure: 'unit(s)' category vs 'Weight' category
         unit_uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
         if not unit_uom:
@@ -399,7 +393,6 @@ class TestFamOilYieldLog(TransactionCase):
                         msg="mass_balance_warning should be True above 102%%")
 
     def test_header_uom_change_revalidates_lines(self):
-        from odoo.exceptions import ValidationError
         unit_uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
         if not unit_uom:
             self.skipTest("uom.product_uom_unit not available")

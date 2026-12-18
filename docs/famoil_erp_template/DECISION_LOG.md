@@ -657,6 +657,14 @@ As of v1.19.0 (2026-12-18), server-side constraints were added:
    deployment only. Module must not be reused in a multi-company context until WP-MFG-03
    adds `company_id` and an `ir.rule`.
 
+**Rule 5 note — test-only cr.execute (DEC-017-V7):**
+`tests/test_famoil_yield_log.py:24` calls `env.cr.execute()` to set a default value on a
+transient test column. This is test-only DDL that rolls back with the test transaction and
+is never executed in production code. Per §8 Rule 5, raw SQL is permissible for read-only
+diagnostic queries or cases where the ORM cannot perform the operation; this test-setup call
+fits the latter (setting column defaults via `ALTER COLUMN` has no ORM equivalent). Documented
+here per Rule 5's disclosure requirement.
+
 **Revisit Conditions:**
 - After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.
 - When WP-MFG-02 (Option C wizard) is scoped: use yield log data to set wizard default estimates.

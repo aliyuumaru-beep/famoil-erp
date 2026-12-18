@@ -39,10 +39,17 @@ class FamOilBatchYield(models.Model):
         string='Mass Balance Warning', compute='_compute_totals', store=True,
     )
 
-    @api.depends('line_ids.actual_qty', 'input_qty')
+    @api.depends('line_ids.actual_qty', 'line_ids.uom_id', 'input_qty', 'input_uom_id')
     def _compute_totals(self):
         for rec in self:
-            total = sum(rec.line_ids.mapped('actual_qty'))
+            if rec.input_uom_id:
+                total = sum(
+                    (line.uom_id._compute_quantity(line.actual_qty, rec.input_uom_id)
+                     if line.uom_id else line.actual_qty)
+                    for line in rec.line_ids
+                )
+            else:
+                total = sum(rec.line_ids.mapped('actual_qty'))
             rec.total_output_qty = total
             rec.mass_balance_warning = bool(
                 rec.input_qty > 0 and total > rec.input_qty * 1.02
@@ -177,11 +184,17 @@ class FamOilBatchYieldLine(models.Model):
     stage = fields.Selection(related='yield_id.stage', store=True, index=True)
     input_qty = fields.Float(related='yield_id.input_qty', store=True)
 
-    @api.depends('actual_qty', 'yield_id.input_qty')
+    @api.depends('actual_qty', 'uom_id', 'yield_id.input_qty', 'yield_id.input_uom_id')
     def _compute_yield_pct(self):
         for line in self:
             if line.yield_id.input_qty:
-                line.yield_pct = line.actual_qty / line.yield_id.input_qty * 100.0
+                if line.uom_id and line.yield_id.input_uom_id:
+                    actual = line.uom_id._compute_quantity(
+                        line.actual_qty, line.yield_id.input_uom_id
+                    )
+                else:
+                    actual = line.actual_qty
+                line.yield_pct = actual / line.yield_id.input_qty * 100.0
             else:
                 line.yield_pct = 0.0
 

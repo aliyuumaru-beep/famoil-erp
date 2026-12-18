@@ -559,16 +559,19 @@ raises `UserError`. This closes the previously documented XMLRPC bypass risk.
 Tests: `test_confirmed_header_allows_state_to_draft_for_manager` (manager succeeds),
 `test_mrp_user_cannot_reset_draft_via_orm` (non-manager blocked).
 
-**UoM validity note (DEC-017-U1):**
-The mass balance warning and `yield_pct` computation (`actual_qty / input_qty × 100`) assume
-all quantities use the same unit of measure (currently kg for all FamOil production stages).
-If a future stage logs outputs in litres or units (e.g., packaged bottles), the computed
-percentages and mass balance will be numerically incorrect without UoM conversion. Restriction:
-mass balance and yield % are valid only for stages where all inputs and outputs share the same
-base UoM. For FamOil: Extraction (kg), Refining (kg) — both valid. Packaging (bottles/litres)
-is offered as a stage option but its yield % should be interpreted as "output units per kg
-input", not a true mass yield. This is a known template limitation; conversion should be added
-when packaging stage is operationalised.
+**UoM validity note (DEC-017-U1 — updated v1.19.0):**
+As of DEC-017-V5, `yield_pct` and `total_output_qty` (mass balance) now convert output
+quantities to the input UoM via `uom_id._compute_quantity(actual_qty, input_uom_id)` before
+computing percentages. Same-category conversions (e.g., grams to kg) are handled correctly.
+The `@api.constrains('uom_id', 'yield_id')` on lines rejects cross-category entries
+(e.g., bottles against kg) unless `uom_id` is left blank. For packaging stage:
+- If output `uom_id` is left blank, `actual_qty` is used as-is (dimensionless); the computed
+  yield % is a unit count relative to kg input, not a mass yield — meaningful only as a
+  throughput ratio, not a mass balance.
+- An onchange warning reminds operators of this when stage='packaging' is selected.
+- The `_check_uom_category` constraint prevents mixing weight and unit categories at save time.
+Remaining limitation: packaging lines with blank `uom_id` can still produce a meaningless
+mass-balance warning. This is deferred to WP-MFG-02.
 
 **OCA module check (DEC-017-V1):**
 Before building `famoil_yield_log`, available OCA Manufacturing add-ons were reviewed for
@@ -595,7 +598,7 @@ Three environment-configuration items included in WP-MFG-01 commits under the E1
 All three are low-risk, non-functional corrections. Acknowledged here as WP-MFG-01 collateral E1 items.
 
 **Data validation constraints (DEC-017-V5):**
-As of v1.19.1 (2026-12-18, round 13), server-side constraints were added:
+As of v1.19.0 (2026-12-18), server-side constraints were added:
 - `@api.constrains('input_qty')` on header: raises `ValidationError` if `input_qty <= 0`.
 - `@api.constrains('actual_qty')` on lines: raises `ValidationError` if `actual_qty <= 0`.
 - `@api.constrains('uom_id', 'yield_id')` on lines: raises `ValidationError` if the

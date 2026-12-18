@@ -355,11 +355,12 @@ class TestFamOilYieldLog(TransactionCase):
                 'uom_id': unit_uom.id,
             })
 
-    def test_uom_same_category_allowed(self):
+    def test_uom_same_category_allowed_and_yield_converted(self):
         gram_uom = self.env.ref('uom.product_uom_gram', raise_if_not_found=False)
         if not gram_uom:
             self.skipTest("uom.product_uom_gram not available")
-        batch = self._make_batch()
+        # 1000 kg input, 140000 g oil output — should yield 14.0% after UoM conversion
+        batch = self._make_batch(input_qty=1000.0)
         line = self.env['famoil.batch.yield.line'].create({
             'yield_id': batch.id,
             'product_id': self.p_oil.id,
@@ -367,6 +368,8 @@ class TestFamOilYieldLog(TransactionCase):
             'uom_id': gram_uom.id,
         })
         self.assertTrue(line.id, "Same-category UoM (grams vs kg) must be allowed")
+        self.assertAlmostEqual(line.yield_pct, 14.0, places=1,
+                               msg="140000g / 1000kg = 14%% after UoM conversion")
 
     def test_header_uom_change_revalidates_lines(self):
         from odoo.exceptions import ValidationError

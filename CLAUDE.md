@@ -125,6 +125,7 @@ See: `docs/operations/RESTORE_DRILL.md` for full drill reports.
 | `om_account_followup`             | Customer follow-up                            | third-party  |
 | `om_fiscal_year`                  | Fiscal year management                        | third-party  |
 | `om_recurring_payments`           | Recurring payment automation                  | third-party  |
+| `stock_landed_cost_po_check`      | Landed costs gating on PO                    | third-party  |
 
 **OCA Web addons (in `docker/oca_addons/` — DEC-014 / v1.17.0):**
 `web_responsive`, `web_environment_ribbon`, `web_notify`, `web_refresher`,
@@ -299,7 +300,7 @@ Deodorization (id=23)
 │   │   └── CI_CD_RUNBOOK.md
 │   └── famoil_erp_template/         ← FamOil-specific docs
 ├── csv_templates/                   ← 9 reusable import templates
-├── custom_addons/                   ← 12 installed modules
+├── custom_addons/                   ← 13 installed modules
 ├── docker/                          ← Docker packaging (DEC-014 / SPEC-DOCKER-01)
 │   ├── Dockerfile                   ← Odoo 17 + custom_addons + OCA addons
 │   ├── docker-compose.yml           ← Odoo + PostgreSQL 16 stack

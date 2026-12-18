@@ -576,6 +576,14 @@ The `@api.constrains('uom_id', 'yield_id')` on lines rejects cross-category entr
 Remaining limitation: packaging lines with blank `uom_id` can still produce a meaningless
 mass-balance warning. This is deferred to WP-MFG-02.
 
+**Pivot aggregation (DEC-017-U1 addendum — v1.19.1):**
+`yield_pct` uses Odoo's default Float `group_operator` (`sum`). Within a single batch, the
+sum of per-line yield percentages equals the batch's total output as a fraction of batch input,
+which is correct. When the pivot groups across multiple batches (e.g., by stage or date), the
+aggregate is the sum of fractions across batches — meaningful as a cumulative yield indicator
+but not as "average batch yield." For cross-batch average batch yield, use the header model's
+`total_output_qty / input_qty` ratio via a custom measure.
+
 **OCA module check (DEC-017-V1):**
 Before building `famoil_yield_log`, available OCA Manufacturing add-ons were reviewed for
 existing yield/batch-capture functionality. No OCA module in the community catalogue covers

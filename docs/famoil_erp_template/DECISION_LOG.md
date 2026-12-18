@@ -612,10 +612,10 @@ All three are low-risk, non-functional corrections. Acknowledged here as WP-MFG-
 
 **Note on DEC-017 sub-note numbering (DEC-017-V4 gap):**
 DEC-017-V4 was reserved for a "pre-gate deployment sequence" record that the
-governance classifier blocked from being written during the review cycle (see KNOWN-PROC-001
-in KNOWN_ISSUES.md). The V4 label is intentionally absent; it was never published.
-Numbering continues at V5. Renumbering retrospectively is not done to preserve the
-references already cited in CHANGELOG and G-review reports.
+governance classifier blocked from being written during the review cycle. The V4 label
+is intentionally absent; it was never published. Numbering continues at V5.
+Renumbering retrospectively is not done to preserve the references already cited in
+CHANGELOG and G-review reports.
 
 **Data validation constraints (DEC-017-V5):**
 As of v1.19.0 (2026-12-18), server-side constraints were added:

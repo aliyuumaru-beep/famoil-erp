@@ -66,7 +66,7 @@ only inputs are known upfront; actual outputs are weighed after each production 
 - **`scripts/pre_review_check.py`** (new): Static pre-review checker — 6 checks: inline imports, create() decorator, ACL XML ID references, hardcoded database ID constants, Odoo 16→17 version-compat (branch-changed XML scope), hardcoded secrets (excluding odoo/ and venv/)
 - **`scripts/tests/test_pre_review_check.py`** (new): 19 unittest cases covering all 6 checks; all pass
 - **`docs/famoil_erp_template/FAMOIL_ROADMAP.md`**: §12 Governance Uplift Work Items section
-- **`docs/famoil_erp_template/DECISION_LOG.md` DEC-017**: Design decisions for branch-scoped XML check, skip_dirs scope, hardcoded-ID check, 10-rule set, OQ-GOV-01 through OQ-GOV-10
+- **`docs/famoil_erp_template/DECISION_LOG.md` DEC-018**: Design decisions for branch-scoped XML check, skip_dirs scope, hardcoded-ID check, 10-rule set, OQ-GOV-01 through OQ-GOV-10
 - **`docs/MODULE_REGISTRY.md`**: SCR-001 entry for scripts/pre_review_check.py
 - **`docs/architecture/GOVERNANCE_ENGINE.md`**: Pre-Review Enforcement Gate section
 

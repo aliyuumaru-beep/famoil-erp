@@ -381,4 +381,17 @@ Pre-condition: Minimum 20 confirmed WP-MFG-01 yield log records must exist to
 Status: DEFERRED — not to be started until WP-MFG-01 is complete and yield data
   threshold is met. DEC-017 governs the sequencing rationale.
 
+---
+
+WP-MFG-03 — Multi-Company famoil_yield_log Migration — NOT STARTED
+Scope: Add `company_id` field (Many2one to `res.company`) and an `ir.rule` for
+  company-scoped record isolation to both `famoil.batch.yield` and
+  `famoil.batch.yield.line`. Required before the `famoil_yield_log` module can
+  be deployed in a multi-company Odoo instance or reused in a second-company
+  template deployment.
+Pre-condition: WP-MFG-01 must be merged and stable on the target DB.
+Status: NOT STARTED — do not reuse this module in any multi-company or
+  template deployment without completing this work item first.
+  See DEC-017-S1 and KNOWN-GAP-004.
+
 END

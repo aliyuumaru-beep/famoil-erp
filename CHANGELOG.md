@@ -8,8 +8,10 @@ Addresses the structural gap between Odoo's output-first MRP and agro-processing
 only inputs are known upfront; actual outputs are weighed after each production run.
 
 - New models: `famoil.batch.yield` (header) + `famoil.batch.yield.line` (per-output lines)
-- Computed yield % per output line (`actual_qty / input_qty × 100`)
-- Mass balance sanity check: warning (not block) when total output > 102% of input
+- Computed yield % per output line — quantities converted to input UoM before dividing
+  (e.g. 140000g output on 1000kg input → 14%, not 14000000%)
+- Mass balance sanity check: warning (not block) when total output > 102% of input;
+  all line quantities converted to input UoM before summing
 - Confirmed records are server-side read-only (`write()` override); only mrp.group_mrp_manager
   may reset to draft via `action_reset_draft()`
 - Views: form with statusbar + mass-balance alert, tree/list, pivot analysis
@@ -18,9 +20,11 @@ only inputs are known upfront; actual outputs are weighed after each production 
 - YIELD/YYYY/XXXX sequence via `ir.sequence`
 - ACLs: MRP User (CRUD, no delete), MRP Manager (full)
 - DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
-- WP-MFG-01 6/7 smoke tests PASS (TC-5 pivot N/A — KNOWN-GAP-002); test suite: 35 unit tests
-  covering TC-2, TC-3, TC-4, TC-6, TC-7, line immutability (create/write/unlink), and
-  access control (manager / non-manager)
+- WP-MFG-01 6/7 smoke tests PASS (TC-5 pivot not yet UI-tested — KNOWN-GAP-002, sponsor
+  acceptance required before merge); test suite: 36 unit tests covering TC-2, TC-3, TC-4,
+  TC-6, TC-7, line immutability (create/write/unlink), access control (manager / non-manager),
+  quantity constraints (positive input/output), UoM category mismatch rejection, UoM
+  same-category conversion correctness, mixed-UoM header totals and mass-balance warning
 - Security tightened (round 6): `write()` state→draft path now enforces `mrp.group_mrp_manager`
   at ORM level (closes XMLRPC bypass); `unlink()` on confirmed headers blocked (UserError)
 - Fixed `scripts/backup_famoil.sh` hardcoded `/Users/mac/` paths → `${HOME}/...` for

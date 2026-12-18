@@ -371,6 +371,33 @@ class TestFamOilYieldLog(TransactionCase):
         self.assertAlmostEqual(line.yield_pct, 14.0, places=1,
                                msg="140000g / 1000kg = 14%% after UoM conversion")
 
+    def test_mixed_uom_header_totals_and_warning(self):
+        """Header totals convert g→kg; mass_balance_warning fires above 102%."""
+        gram_uom = self.env.ref('uom.product_uom_gram', raise_if_not_found=False)
+        if not gram_uom:
+            self.skipTest("uom.product_uom_gram not available")
+        # 1000 kg input; two output lines: 140 kg + 820000 g = 140 + 820 = 960 kg total < 1020 kg
+        batch = self._make_batch(input_qty=1000.0)
+        self.env['famoil.batch.yield.line'].create([
+            {'yield_id': batch.id, 'product_id': self.p_oil.id,
+             'actual_qty': 140.0, 'uom_id': self.kg.id},
+            {'yield_id': batch.id, 'product_id': self.p_cake.id,
+             'actual_qty': 820000.0, 'uom_id': gram_uom.id},
+        ])
+        self.assertAlmostEqual(batch.total_output_qty, 960.0, places=1,
+                               msg="140kg + 820000g should total 960kg after conversion")
+        self.assertFalse(batch.mass_balance_warning,
+                         msg="960kg / 1000kg = 96%% — no warning expected")
+        # Now push over 102%: 1050 kg line
+        line_over = self.env['famoil.batch.yield.line'].create({
+            'yield_id': batch.id, 'product_id': self.p_oil.id,
+            'actual_qty': 90000.0, 'uom_id': gram_uom.id,
+        })
+        self.assertGreater(batch.total_output_qty, batch.input_qty * 1.02,
+                           msg="Total > 102%% input should trigger warning")
+        self.assertTrue(batch.mass_balance_warning,
+                        msg="mass_balance_warning should be True above 102%%")
+
     def test_header_uom_change_revalidates_lines(self):
         from odoo.exceptions import ValidationError
         unit_uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)

@@ -34,7 +34,7 @@
 | Purpose | Records actual per-batch input/output quantities for yield variance analysis (Option B, DEC-017) |
 | Models | `famoil.batch.yield` (header), `famoil.batch.yield.line` (output lines per product) |
 | Menu | Manufacturing → Reporting → Batch Yield → Batch Yield Log / Yield Analysis |
-| Key features | Stage selection (Extraction/Refining/Packaging), computed yield %, mass balance 2% warning, pivot analysis on confirmed records, optional MO link |
+| Key features | Stage selection (Extraction/Refining/Packaging), computed yield % (output quantities converted to input UoM via `uom_id._compute_quantity` before dividing — prevents wrong values when lines use grams vs kg), mass balance 2% warning (same UoM conversion applied to totals), UoM category constraint (cross-category lines blocked; packaging stage warns), pivot analysis on confirmed records, optional MO link |
 | Override points | None — no existing model overrides |
 | Decision | DEC-017 |
 | WP | WP-MFG-01 |

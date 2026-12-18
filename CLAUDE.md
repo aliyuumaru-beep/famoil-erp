@@ -36,7 +36,7 @@ python odoo/odoo-bin -d Famoil -r odoo \
 
 **Current phase:** Phase 4 — COMPLETE. All phases 1–4 operational. Restore validation COMPLETE.
 
-**Current active phase:** Dispatch & Logistics Maturity. WP-MFG-01 (Batch Yield Log) COMPLETE.
+**Current active phase:** Dispatch & Logistics Maturity. WP-MFG-01 (Batch Yield Log) COMPLETE except TC-5 (KNOWN-GAP-002, sponsor acceptance at merge required).
 
 **Sales workflow progress — COMPLETE (v1.16.0):**
 - [x] Product list prices — RSO 25L ₦127k, RSO 5L ₦33k, Soya Cake ₦500/kg, Crude Soya Oil ₦4,500/kg

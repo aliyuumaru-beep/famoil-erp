@@ -66,6 +66,24 @@ class FamOilBatchYield(models.Model):
             if rec.input_qty <= 0:
                 raise ValidationError(_("Input quantity must be greater than zero."))
 
+    @api.constrains('input_uom_id')
+    def _check_lines_uom_category(self):
+        for rec in self:
+            if not rec.input_uom_id:
+                continue
+            for line in rec.line_ids:
+                if line.uom_id and line.uom_id.category_id != rec.input_uom_id.category_id:
+                    raise ValidationError(_(
+                        "Cannot change input UoM: output line '%(product)s' uses "
+                        "'%(out_uom)s' (%(out_cat)s), which is incompatible with "
+                        "the new input UoM '%(in_uom)s' (%(in_cat)s).",
+                        product=line.product_id.name,
+                        out_uom=line.uom_id.name,
+                        out_cat=line.uom_id.category_id.name,
+                        in_uom=rec.input_uom_id.name,
+                        in_cat=rec.input_uom_id.category_id.name,
+                    ))
+
     def _check_lines_before_confirm(self):
         for rec in self:
             if not rec.line_ids:

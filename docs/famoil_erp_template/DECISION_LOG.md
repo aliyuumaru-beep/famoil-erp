@@ -487,7 +487,7 @@ stack is ever multi-tenant or multi-operator.
 
 **Date:** 2026-12-17
 
-**Status:** COMPLETE (v1.19.0, 2026-12-18) — WP-MFG-01 (Option B) built, 29 tests PASS. WP-MFG-02 (Option C) deferred. TC-5 (pivot UI) open gap — KNOWN-GAP-002.
+**Status:** COMPLETE (v1.19.0, 2026-12-18) — WP-MFG-01 (Option B) built, 35 tests PASS. WP-MFG-02 (Option C) deferred. TC-5 (pivot UI) open gap — KNOWN-GAP-002.
 
 **Context — the problem:**
 Odoo standard MRP is output-first: you specify how many units to produce and the BOM back-calculates component consumption. In process manufacturing (soybean extraction), the real-world workflow is input-first: a fixed batch of soybeans enters the press; actual crude oil yield, cake yield, and waste are only known after the run. The BOM ratio (14% oil yield from mass) is a prediction that varies with seed moisture, variety, press efficiency, and operator skill. Without capturing actual per-batch data, the BOM ratio cannot be validated or improved over time.

@@ -313,6 +313,82 @@ class TestFamOilYieldLog(TransactionCase):
                                msg="MRP user must not be able to unlink a yield record"):
             batch.with_user(self.mrp_user).unlink()
 
+    # ── Quantity and UoM constraints ─────────────────────────────────────────
+
+    def test_nonpositive_input_qty_blocked(self):
+        from odoo.exceptions import ValidationError
+        with self.assertRaises(ValidationError,
+                               msg="Input qty=0 must raise ValidationError"):
+            self.env['famoil.batch.yield'].create({
+                'batch_date': '2026-12-18',
+                'stage': 'extraction',
+                'input_product_id': self.p_input.id,
+                'input_qty': 0.0,
+                'input_uom_id': self.kg.id,
+            })
+
+    def test_nonpositive_output_qty_blocked(self):
+        from odoo.exceptions import ValidationError
+        batch = self._make_batch()
+        with self.assertRaises(ValidationError,
+                               msg="actual_qty=0 must raise ValidationError"):
+            self.env['famoil.batch.yield.line'].create({
+                'yield_id': batch.id,
+                'product_id': self.p_oil.id,
+                'actual_qty': 0.0,
+                'uom_id': self.kg.id,
+            })
+
+    def test_uom_category_mismatch_blocked(self):
+        from odoo.exceptions import ValidationError
+        # Units of measure: 'unit(s)' category vs 'Weight' category
+        unit_uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
+        if not unit_uom:
+            self.skipTest("uom.product_uom_unit not available")
+        batch = self._make_batch()
+        with self.assertRaises(ValidationError,
+                               msg="Mixing weight and unit UoM categories must raise ValidationError"):
+            self.env['famoil.batch.yield.line'].create({
+                'yield_id': batch.id,
+                'product_id': self.p_oil.id,
+                'actual_qty': 10.0,
+                'uom_id': unit_uom.id,
+            })
+
+    def test_uom_same_category_allowed(self):
+        gram_uom = self.env.ref('uom.product_uom_gram', raise_if_not_found=False)
+        if not gram_uom:
+            self.skipTest("uom.product_uom_gram not available")
+        batch = self._make_batch()
+        line = self.env['famoil.batch.yield.line'].create({
+            'yield_id': batch.id,
+            'product_id': self.p_oil.id,
+            'actual_qty': 140000.0,
+            'uom_id': gram_uom.id,
+        })
+        self.assertTrue(line.id, "Same-category UoM (grams vs kg) must be allowed")
+
+    def test_header_uom_change_revalidates_lines(self):
+        from odoo.exceptions import ValidationError
+        unit_uom = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
+        if not unit_uom:
+            self.skipTest("uom.product_uom_unit not available")
+        # Create a batch with kg input and a kg output line
+        batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        # Switching input UoM to 'unit' category should fail because line uses kg (weight)
+        with self.assertRaises(ValidationError,
+                               msg="Changing header input_uom_id to incompatible category "
+                                   "when lines exist must raise ValidationError"):
+            batch.write({'input_uom_id': unit_uom.id})
+
+    def test_confirmed_header_mrp_user_rejects_field_edit(self):
+        """MRP User gets UserError when editing non-state fields on a confirmed header."""
+        batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        batch.action_confirm()
+        with self.assertRaises(UserError,
+                               msg="Confirmed header must reject non-state field edit from MRP user"):
+            batch.with_user(self.mrp_user).write({'notes': 'attempt by mrp user'})
+
     def test_mrp_user_cannot_delete_line(self):
         from odoo.exceptions import AccessError
         batch = self._make_batch(lines=[(self.p_oil, 140.0)])

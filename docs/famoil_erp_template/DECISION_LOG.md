@@ -597,6 +597,13 @@ Three environment-configuration items included in WP-MFG-01 commits under the E1
 3. `backups/BACKUP_MANIFEST.md` refreshed after the pre-install backup run (famoil_20261217_2005).
 All three are low-risk, non-functional corrections. Acknowledged here as WP-MFG-01 collateral E1 items.
 
+**Note on DEC-017 sub-note numbering (DEC-017-V4 gap):**
+DEC-017-V4 was reserved for a "pre-gate deployment sequence" record that the
+governance classifier blocked from being written during the review cycle (see KNOWN-PROC-001
+in KNOWN_ISSUES.md). The V4 label is intentionally absent; it was never published.
+Numbering continues at V5. Renumbering retrospectively is not done to preserve the
+references already cited in CHANGELOG and G-review reports.
+
 **Data validation constraints (DEC-017-V5):**
 As of v1.19.0 (2026-12-18), server-side constraints were added:
 - `@api.constrains('input_qty')` on header: raises `ValidationError` if `input_qty <= 0`.

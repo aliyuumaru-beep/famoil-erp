@@ -547,6 +547,13 @@ Note: MRP Users CAN delete output LINES from DRAFT records (DEC-017-S2 updated i
 `FamOilBatchYieldLine.unlink()` enforces the confirmed-state block independently of the ACL,
 so the two-layer design protects confirmed data while allowing draft line correction.
 
+**Menu visibility note (DEC-017-T2):**
+`famoil_yield_log` menu items are parented under `mrp.menu_mrp_reporting` (Odoo core).
+Verified 2026-12-18: `mrp.menu_mrp_reporting` has no `groups=` attribute in Odoo 17 Community
+(`odoo/addons/mrp/views/mrp_views_menus.xml`). Menu visibility is therefore controlled by the
+ACL alone (`ir.model.access.csv`). MRP Users who have read access to `famoil.batch.yield`
+will see the Batch Yield menu. No additional menu group configuration is required.
+
 **Security note — ORM manager gate for state→draft (DEC-017-T1, resolved):**
 As of round-6 (2026-12-18), the `write()` override on `famoil.batch.yield` enforces
 `mrp.group_mrp_manager` for the state→draft transition at the ORM level (not only in

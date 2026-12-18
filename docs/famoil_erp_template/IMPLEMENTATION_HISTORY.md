@@ -490,7 +490,11 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
   - `tests/test_famoil_yield_log.py`: 37 unit tests (see below)
 - DEC-017 added to DECISION_LOG.md
 - WP-MFG-01 + WP-MFG-02 added to FAMOIL_ROADMAP.md §13
-- CLAUDE.md: module list updated, active phase updated, addons path corrected
+- CLAUDE.md: module list updated, active phase updated, addons path corrected (E1 incidental)
+- `scripts/backup_famoil.sh`: hardcoded `/Users/mac/` paths replaced with `${HOME}/...` (E1
+  incidental — prerequisite for the pre-install backup; declared in DEC-017-V3; sponsor
+  acknowledgment pending at merge)
+- `backups/BACKUP_MANIFEST.md`: refreshed after pre-install backup run (E1 incidental)
 - MODULE_REGISTRY.md: `famoil_yield_log` entry added
 - CHANGELOG.md: v1.19.0 entry added
 

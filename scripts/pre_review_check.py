@@ -23,6 +23,7 @@ CUSTOM_MODULE_NAMES = {
     'stock_crude_oil_tank_restriction',
     'mrp_component_availability_check',
     'stock_landed_cost_po_check',
+    'famoil_yield_log',
 }
 
 
@@ -67,6 +68,12 @@ def check_create_decorator():
 
 # ── 3. XML ID references in ir.model.access.csv must exist in groups.xml ────
 def check_acl_xml_ids():
+    # Known Odoo core and installed modules whose group refs are cross-module
+    # and will never appear in a local groups.xml (OQ-GOV-04).
+    CROSS_MODULE_PREFIXES = {
+        'base', 'mail', 'mrp', 'stock', 'purchase', 'sale', 'account',
+        'hr', 'project', 'maintenance', 'analytic',
+    }
     for mod in _custom_module_dirs():
         csv_path = mod / 'security/ir.model.access.csv'
         groups_path = mod / 'security/groups.xml'
@@ -78,6 +85,9 @@ def check_acl_xml_ids():
             parts = line.split(',')
             if len(parts) >= 4 and parts[3].strip():
                 group_ref = parts[3].strip()
+                module_prefix = group_ref.split('.')[0] if '.' in group_ref else ''
+                if module_prefix in CROSS_MODULE_PREFIXES:
+                    continue  # cross-module ref — cannot resolve locally (OQ-GOV-04)
                 local_id = group_ref.split('.')[-1]
                 if local_id not in known_ids and group_ref not in known_ids:
                     issue(csv_path, i, f'ACL group ref not found in groups.xml: {group_ref!r}')

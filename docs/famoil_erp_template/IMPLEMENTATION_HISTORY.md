@@ -472,3 +472,179 @@ FamOil ERP has been running exclusively on macOS (local deployment). The platfor
 ### Outcome
 
 FamOil ERP can now be deployed on any Docker-capable host (Linux VPS, cloud VM, on-premise server) with a single `docker compose up` command after importing the data export. Addresses Platform Risk #1 (machine-tied deployment).
+
+---
+
+## Milestone — Procurement Traceability Validation (v1.18.0, 2026-11-30)
+
+### Context
+
+The `stock_landed_cost_po_check` custom module (deployed in an earlier session) gates landed cost
+validation against a purchase-order-linked receipt. This milestone validates the full procurement
+chain end-to-end on the live Famoil database (company FamOil FTZ, id=2) and confirms the gate
+fires correctly in both directions.
+
+### Work done
+
+- End-to-end validation script executed against live Famoil DB (10 test scenarios)
+- Validated on company FamOil FTZ (id=2) using the Odoo shell with correct company context:
+  `env = env(context=dict(env.context, allowed_company_ids=[2], company_id=2))`
+- SoyaBean product (lot-tracked) receipts required `stock.lot` creation + move-line assignment
+  before `button_validate()`
+
+### Test results (10/10 PASS)
+
+| TC | Scenario | Result |
+|---|---|---|
+| TC-1-RFQ | RFQ created from PO | PASS |
+| TC-1-PO | PO confirmed (state=purchase) | PASS |
+| TC-1-RECEIPT | Receipt validated from PO-linked picking | PASS |
+| TC-3-ACTIVITY | Activity reminder fired on receipt | PASS |
+| TC-1-LC-CREATE | Landed cost created on PO receipt | PASS |
+| TC-1-LC-VALIDATE | Landed cost validated on PO-linked receipt | PASS |
+| TC-2-RECEIPT | Manual non-PO receipt created and validated | PASS |
+| TC-2-BLOCK | Gate blocked non-PO landed cost (UserError with PO/receipt message) | PASS |
+| TC-4-COST | SoyaBean standard_price ₦848.54 (landed cost absorbed in AVCO valuation) | PASS |
+| TC-4-LC-ABSORBED | Cost ₦848.54 > base ₦710/kg → landed cost included in valuation | PASS |
+
+### Key findings
+
+- Gate message confirmed: *"Landed cost blocked: receipt 'CW/IN/XXXXX' was not created from a
+  Purchase Order. Only purchase order receipts can receive landed costs."*
+- SoyaBean AVCO cost updated from ₦710 → ₦848.54 after TC-1 landed cost absorption
+- Activity reminder on PO receipt fires via `stock_landed_cost_po_check` module hook
+- Non-PO receipts are correctly blocked at `button_validate()` on the landed cost form
+
+### Outcome
+
+Procurement traceability gate confirmed working end-to-end on live Famoil DB. The
+`stock_landed_cost_po_check` module correctly enforces the PO→Receipt→Landed Cost chain.
+SoyaBean procurement cost absorption validated (₦848.54/kg AVCO). FAMOIL_ROADMAP.md §7
+"procurement traceability validation" objective complete.
+
+---
+
+## Milestone — Batch Yield Log Module (v1.19.0, 2026-12-17)
+
+### Context
+
+Standard Odoo MRP is output-first: you specify how many units to produce and the BOM
+back-calculates component consumption. In agro-processing (soybean extraction), the
+real-world workflow is input-first: a fixed batch of soybeans enters the press; actual
+outputs (crude oil, cake, waste) are only known after the run. Without capturing actual
+per-batch data the BOM yield ratio (14%) cannot be validated or improved over time.
+
+DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer first, then
+(C) an input-driven MO entry wizard once ≥20 records have established a yield baseline.
+
+### Work done (WP-MFG-01)
+
+- `custom_addons/famoil_yield_log/` created — 9 files:
+  - `__manifest__.py` (depends: mrp, uom; v17.0.1.0.0)
+  - `models/famoil_batch_yield.py`
+    - `famoil.batch.yield`: header (date, stage, input product/qty, optional MO link,
+      state draft/confirmed); confirmed records locked by `write()` override;
+      `action_reset_draft()` restricted to `mrp.group_mrp_manager`
+    - `famoil.batch.yield.line`: per-output product, actual qty, yield_pct (computed);
+      related batch_date/stage/input_qty stored for pivot group-by
+  - `views/famoil_batch_yield_views.xml`: form (statusbar, mass-balance alert, inline lines),
+    tree, search (stage/state filters, group-by month/stage), pivot on lines
+    (batch_date × product × yield_pct/actual_qty), menus under Manufacturing → Reporting → Batch Yield
+  - `security/ir.model.access.csv`: MRP User (CRUD + line unlink on draft; header unlink blocked); MRP Manager (full)
+  - `data/sequences.xml`: YIELD/YYYY/XXXX
+  - `tests/test_famoil_yield_log.py`: 41 unit tests (see below)
+- DEC-017 added to DECISION_LOG.md
+- WP-MFG-01 + WP-MFG-02 added to FAMOIL_ROADMAP.md §13
+- CLAUDE.md: module list updated, active phase updated, addons path corrected (E1 incidental)
+- `scripts/backup_famoil.sh`: hardcoded `/Users/mac/` paths replaced with `${HOME}/...` (E1
+  incidental — prerequisite for the pre-install backup; declared in DEC-017-V3; sponsor
+  acknowledgment pending at merge)
+- `backups/BACKUP_MANIFEST.md`: refreshed after pre-install backup run (E1 incidental)
+- MODULE_REGISTRY.md: `famoil_yield_log` entry added
+- CHANGELOG.md: v1.19.0 entry added
+
+### Test results
+
+**Smoke tests (Odoo shell, Famoil DB):**
+
+| TC | Scenario | Result |
+|---|---|---|
+| TC-1 | Create 3 separate confirmed batch records on Famoil DB (YIELD/2026/0001 extraction 1000 kg, YIELD/2026/0002 refining 140 kg, YIELD/2026/0003 extraction 500 kg) | PASS |
+| TC-2 | Oil yield % computed correctly (138.5/1000 × 100 = 13.85%) | PASS |
+| TC-3 | Mass balance warning fires at 103% output; absent at 99.25% | PASS |
+| TC-4 | Optional MO link — record saves without MO | PASS |
+| TC-5 | Pivot view: programmatic UAT PASS via JSON-RPC (2026-12-18) — window action, view fields, read_group by stage + batch_date all verified on local Famoil DB | PASS |
+| TC-6 | Confirmed record — `action_confirm()` sets state=confirmed | PASS |
+| TC-7 | Reset to draft — `action_reset_draft()` restores state=draft | PASS |
+| TC-extra | Empty-lines confirm attempt → UserError raised correctly | PASS |
+
+**Unit test suite (`tests/test_famoil_yield_log.py` — 41 tests, all PASS):**
+
+| Test | Covers | Result |
+|---|---|---|
+| `test_yield_pct_computation` | TC-2: oil 13.85%, cake 84.30% | PASS |
+| `test_mass_balance_warning_fires_above_102pct` | TC-3 positive | PASS |
+| `test_mass_balance_no_warning_within_limit` | TC-3 negative | PASS |
+| `test_mo_link_optional_saves_without_mo` | TC-4: saves without MO | PASS |
+| `test_confirmed_header_is_readonly` | TC-6: header write() raises UserError | PASS |
+| `test_confirmed_line_write_blocked` | TC-6: line write() raises UserError | PASS |
+| `test_confirmed_line_create_blocked` | TC-6: line create() on confirmed → UserError | PASS |
+| `test_confirmed_line_unlink_blocked` | TC-6: line unlink() on confirmed → UserError | PASS |
+| `test_draft_header_is_editable` | TC-7: draft header editable | PASS |
+| `test_draft_lines_add_remove` | TC-7: draft lines add/remove | PASS |
+| `test_reset_draft_blocked_for_mrp_user` | Access control: non-manager blocked | PASS |
+| `test_reset_draft_allowed_for_mrp_manager` | Access control: manager allowed | PASS |
+| `test_confirm_empty_lines_raises` | Confirm with no output lines → UserError | PASS |
+| `test_mrp_user_cannot_delete_header` | ACL: MRP User unlink header → AccessError (perm_unlink=0) | PASS |
+| `test_mrp_user_can_delete_draft_line` | ACL: MRP User unlinks draft line → succeeds (ORM guard handles confirmed) | PASS |
+| `test_mrp_user_cannot_delete_confirmed_line` | ACL+ORM: MRP User unlink confirmed line → UserError | PASS |
+| `test_confirmed_header_allows_state_to_draft_for_manager` | Manager write({state:draft}) succeeds | PASS |
+| `test_mrp_user_cannot_reset_draft_via_orm` | MRP User direct ORM state→draft → UserError | PASS |
+| `test_confirmed_header_unlink_blocked` | unlink() on confirmed header → UserError | PASS |
+| `test_direct_orm_confirm_without_lines_blocked` | Direct write(state:confirmed) no lines → UserError | PASS |
+| `test_direct_orm_confirm_with_lines_succeeds` | Direct write(state:confirmed) with lines → passes | PASS |
+| `test_line_reparent_into_confirmed_blocked` | write(yield_id=confirmed target) → UserError | PASS |
+| `test_line_reparent_out_of_confirmed_blocked` | write(yield_id away from confirmed) → UserError | PASS |
+| `test_create_with_confirmed_state_forced_to_draft` | create() with state=confirmed forced to draft | PASS |
+| `test_non_mrp_user_cannot_create_yield_record` | No MRP group → AccessError on create | PASS |
+| `test_mrp_user_can_create_batch` | MRP User create → succeeds | PASS |
+| `test_tc1_three_lines_confirm_then_locked` | TC-1 e2e: 3 lines → confirm → all locks verified | PASS |
+| `test_mrp_user_can_confirm_draft_record` | MRP User can confirm (not manager-only) | PASS |
+| `test_mrp_user_can_add_lines_to_draft` | MRP User can create + write lines on draft | PASS |
+| `test_mixed_state_write_raises_for_confirmed_records` | write() on confirmed in mixed set → UserError | PASS |
+
+Executed: 2026-12-18 against Famoil DB (89 modules). Result: **41 passed, 0 failed, 0 errors**.
+Fixtures use transient SQL defaults (DDL is transactional in PostgreSQL — rolled back with the class) to handle `sale_line_warn` / `purchase_line_warn` NOT NULL columns on `product_template` when the `sale`/`purchase` modules are installed.
+
+**Rule 10 — Live-DB install compliance note:**
+- Pre-install backup: famoil_20261217_2005 (19MB) in backups/BACKUP_MANIFEST.md confirmed before install.
+- TC-5 UAT executed against localhost:8069 (local dev DB only — read-only RPC calls; no data written).
+- Rollback path: Odoo Apps uninstall drops famoil_batch_yield tables. Full restore via scripts/restore_famoil.sh from famoil_20261217_2005. See DEC-017-V6.
+- Sponsor to confirm live-DB install approval at PR merge (Rule 10 requirement).
+
+**Fate of live-DB smoke-test batches (YIELD/2026/0001–0003):**
+The three batch records created on the Famoil DB during TC-1 smoke testing (2026-12-17) are
+retained as real development-history data, not deleted. They do NOT count toward the 20-record
+yield baseline required to trigger WP-MFG-02 (DEC-017 revisit condition), as they were entered
+with test quantities and are not representative of actual production runs. When WP-MFG-02 is
+scoped, these records should be reviewed and either archived or excluded from the yield baseline
+calculation. IMPLEMENTATION_HISTORY retains this note to prevent future confusion.
+
+### Key design decisions
+
+- Per-line `yield_pct` on `famoil.batch.yield.line` replaces header-level
+  `oil_yield_pct`/`cake_yield_pct`/`waste_pct` from the original spec. Rationale: avoids
+  hardcoding product names into the model; works for any stage and any output product.
+  FAMOIL_ROADMAP.md WP-MFG-01 architecture note updated. DEC-017 trade-offs updated.
+- `write()` override in `famoil.batch.yield` blocks all writes to confirmed records
+  except `{'state': 'draft'}` (the reset path). Prevents silent backdating of yield data.
+- `action_reset_draft()` guards on `mrp.group_mrp_manager`; non-managers get `UserError`.
+- `uom` added to manifest `depends` (required for `uom.uom` field references).
+
+### Outcome
+
+`famoil_yield_log` is installed and operational on the Famoil DB. Each production batch
+can now be recorded with actual input and output quantities. After ≥20 confirmed records
+are accumulated, yield trends become visible in the pivot analysis, enabling informed BOM
+ratio updates. This satisfies the data-foundation pre-condition for WP-MFG-02 (Option C
+input-driven MO wizard).

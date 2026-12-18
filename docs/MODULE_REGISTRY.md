@@ -1,6 +1,6 @@
 # Module Registry
 # FamOil Software Factory — Installed Modules Inventory
-# Version: 1.3 | Created: 2026-05-27 | Updated: 2026-11-25
+# Version: 1.3 | Created: 2026-05-27 | Updated: 2026-12-18
 
 ---
 
@@ -26,6 +26,21 @@
 | Override point | `mrp.production._button_mark_done_sanity_checks()` |
 | Upgrade risk | MEDIUM — sanity check method may change across Odoo versions |
 | Known conflicts | None |
+
+### famoil_yield_log
+| Field | Value |
+|-------|-------|
+| Version | 17.0.1.0.0 |
+| Purpose | Records actual per-batch input/output quantities for yield variance analysis (Option B, DEC-017) |
+| Models | `famoil.batch.yield` (header), `famoil.batch.yield.line` (output lines per product) |
+| Menu | Manufacturing → Reporting → Batch Yield → Batch Yield Log / Yield Analysis |
+| Key features | Stage selection (Extraction/Refining/Packaging), computed yield % (output quantities converted to input UoM via `uom_id._compute_quantity` before dividing — prevents wrong values when lines use grams vs kg), mass balance 2% warning (same UoM conversion applied to totals), UoM category constraint (cross-category lines blocked; packaging stage warns), pivot analysis on confirmed records, optional MO link |
+| Override points | None — no existing model overrides |
+| Decision | DEC-017 |
+| WP | WP-MFG-01 |
+| Upgrade risk | LOW — new models only; no override of Odoo core methods |
+| Known conflicts | None |
+| Template limitations | No `company_id` field — single-company deployment only. Multi-company template use requires a migration to add `company_id` and an `ir.rule` for company isolation. See DEC-017 Revisit Conditions. |
 
 ### stock_landed_cost_po_check
 | Field | Value |
@@ -103,11 +118,11 @@
 | Owner | Technical Lead |
 | Path | `scripts/pre_review_check.py` |
 | Purpose | Static checks before `gov review`: inline imports, create() decorator, ACL XML ID references, hardcoded database ID constants, Odoo 16→17 breaking patterns in branch-changed XML files, hardcoded secrets (excluding odoo/ and venv/) |
-| Scope | `custom_addons/stock_crude_oil_tank_restriction`, `mrp_component_availability_check`, `stock_landed_cost_po_check`; secrets scan covers full repo minus skip_dirs |
+| Scope | `custom_addons/stock_crude_oil_tank_restriction`, `mrp_component_availability_check`, `stock_landed_cost_po_check`, `famoil_yield_log`; secrets scan covers full repo minus skip_dirs |
 | Usage | `python3 scripts/pre_review_check.py` — exits 0 (clean) or 1 (issues found) |
-| Tests | `scripts/tests/test_pre_review_check.py` — 19 unittest cases; all pass. Harness: importlib module load with patched globals (ROOT, CUSTOM_ADDONS, CUSTOM_MODULE_NAMES, ISSUES, issue). Coverage: all 6 checks — check_inline_imports [1], check_create_decorator [2], check_acl_xml_ids [3], check_no_hardcoded_ids [4], check_version_compat 5a/5b/commented-out/5c [5], check_no_secrets [6]. |
-| Limitations | `check_acl_xml_ids` resolves local `groups.xml` refs only — cross-module group refs fire false positives (OQ-GOV-04 / ISSUE-014). **OQ-GOV-04 MUST be fixed before any WP that adds an `ir.model.access.csv` row referencing a cross-module group.** `check_no_secrets` covers `password`/`admin_passwd` only; not `api_key`/`token`/`secret` (OQ-GOV-05; test gaps in OQ-GOV-07). `check_create_decorator` lookback covers only 2 lines above `def create(` — decorator more than 2 lines above is missed (OQ-GOV-03b). Line numbers after XML comment strip may be off by N (OQ-GOV-06). `check_version_compat` check 5c advisory print is not unit-tested (OQ-GOV-08). `HARDCODED_ID_PATTERN` only detects SCREAMING_SNAKE_CASE constants — mixed-case or snake_case names evade detection (OQ-GOV-09). `check_no_secrets` does not scan `.yml`/`.yaml` files or bare dotfiles without an extension (OQ-GOV-10). `check_create_decorator` accepts `@api.model` as passing — will not flag old Odoo 16-style create() overrides (OQ-GOV-11). |
-| Decision | DEC-017 / WP-GOV-01 |
+| Tests | `scripts/tests/test_pre_review_check.py` — 21 unittest cases; all pass. Harness: importlib module load with patched globals (ROOT, CUSTOM_ADDONS, CUSTOM_MODULE_NAMES, ISSUES, issue). Coverage: all 6 checks — check_inline_imports [1], check_create_decorator [2], check_acl_xml_ids [3], check_no_hardcoded_ids [4], check_version_compat 5a/5b/commented-out/5c [5], check_no_secrets [6]. |
+| Limitations | `check_acl_xml_ids`: cross-module group refs (OQ-GOV-04 / ISSUE-014) **PARTIALLY RESOLVED 2026-12-18** — `CROSS_MODULE_PREFIXES` added; known-prefix refs no longer raise false positives; mistyped group within a known prefix still passes silently. `check_no_secrets` covers `password`/`admin_passwd` only; not `api_key`/`token`/`secret` (OQ-GOV-05; test gaps in OQ-GOV-07). `check_create_decorator` lookback covers only 2 lines above `def create(` — decorator more than 2 lines above is missed (OQ-GOV-03b). Line numbers after XML comment strip may be off by N (OQ-GOV-06). `check_version_compat` check 5c advisory print is not unit-tested (OQ-GOV-08). `HARDCODED_ID_PATTERN` only detects SCREAMING_SNAKE_CASE constants — mixed-case or snake_case names evade detection (OQ-GOV-09). `check_no_secrets` does not scan `.yml`/`.yaml` files or bare dotfiles without an extension (OQ-GOV-10). `check_create_decorator` accepts `@api.model` as passing — will not flag old Odoo 16-style create() overrides (OQ-GOV-11). |
+| Decision | DEC-018 / WP-GOV-01 |
 | Added | 2026-11-25 |
 
 ---

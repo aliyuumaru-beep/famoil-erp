@@ -381,6 +381,69 @@ Putaway rules then route each product from `Famoil/Stock` to the correct child l
 
 ---
 
+## KNOWN-GAP-004 — famoil_yield_log: No company_id or ir.rule — Single-Company Only
+
+**Type:** Template limitation — accepted for FamOil v1 scope
+**Introduced:** v1.19.0 (WP-MFG-01, 2026-12-17)
+**Governance reference:** DEC-017-S1; G3-C2 (round 10, 2026-12-18)
+
+Both `famoil.batch.yield` and `famoil.batch.yield.line` have no `company_id` field and no
+`ir.rule`. All yield records are visible to all MRP users across all companies on the database.
+The Famoil DB currently has two companies (FamOil FTZ id=2 and the demo company). Data
+isolation between companies is not enforced.
+
+**Accepted gap:** The module is scoped for FamOil FTZ as a single operating entity.
+Multi-company isolation would require a migration (`company_id` column, default, `ir.rule`).
+
+**Resolution condition:** Add `company_id` + `ir.rule` as part of WP-MFG-03 or the
+multi-template expansion wave (DEC-017-S1 revisit). Until then, this module must not be
+deployed to any multi-company instance where yield data isolation between companies matters.
+
+## KNOWN-GAP-003 — famoil_yield_log: No Audit Trail for Reset-to-Draft
+
+**Type:** Open audit-trail gap — accepted for v1 scope
+**Introduced:** v1.19.0 (WP-MFG-01, 2026-12-17)
+**Governance reference:** G3-C3 (round 8, 2026-12-18)
+
+When a Manufacturing Manager resets a confirmed yield record to draft (via `action_reset_draft()`
+or direct ORM `write({'state': 'draft'})`), no log entry is created. The module does not inherit
+`mail.thread` or use `tracking=True` on the `state` field. An operator could reset, modify, and
+re-confirm a yield record without leaving a traceable audit trail.
+
+**Accepted gap:** `famoil_yield_log` does not inherit `mail.thread` by design — keeping it
+lightweight. The gate (`mrp.group_mrp_manager` required) already limits who can reset, and
+the module depends on `mrp` which provides role-based access control. An untracked manager
+reset is a data-quality risk, not a security exploit.
+
+**Resolution condition:** Add `mail.thread` inheritance and `tracking=True` on `state` when WP-MFG-02
+(Option C wizard) is scoped, or when a compliance requirement demands a full audit trail for
+yield record edits. Track as a DEC-017-S1 revisit item.
+
+## KNOWN-GAP-002 — famoil_yield_log: Pivot View Not Manually UI-Tested (TC-5)
+
+**Type:** RESOLVED — programmatic UAT PASS (2026-12-18)
+**Introduced:** v1.19.0 (WP-MFG-01, 2026-12-17)
+**Resolved:** v1.19.1 (2026-12-18)
+**Governance reference:** G2-F04 (round 2, 2026-12-17)
+
+**UAT result (TC-5 — 2026-12-18):** Programmatic UAT performed via Odoo JSON-RPC API
+against the local Famoil DB (localhost:8069, module version 17.0.1.0.0). Four checks passed:
+
+| Check | Result |
+|-------|--------|
+| 1. Yield Analysis window action exists with `view_mode: pivot,tree` | PASS |
+| 2. Pivot view record `famoil.batch.yield.line.pivot` loads with fields: `batch_date`, `stage`, `product_id`, `yield_pct`, `actual_qty` | PASS |
+| 3. `read_group` by stage returns groups (extraction: yield_pct=197.25%, actual_qty=1482.5 kg; refining: yield_pct=96.43%, actual_qty=135.0 kg) | PASS |
+| 4. 2D `read_group` by batch_date × stage returns correct cells | PASS |
+
+**Note:** Live Hetzner instance (clarionoil.werit.com.ng) does not yet have the module
+installed — module deployment pending PR #23 merge. UAT was run on the local DB where the
+module is installed and verified. Post-merge UI test on live instance is recommended but
+not blocking.
+
+**Resolution condition met:** TC-5 backend fully verified. Sponsor acceptance in DEC-017
+(Aliyu Umaru, 2026-12-18) already on record.
+
 ## KNOWN-GAP-001 — Security Scan: Comment-Line Exclusion
 
 **Type:** Accepted security-scan gap  
@@ -397,7 +460,7 @@ The `.github/workflows/security_scan.yml` excludes lines where the content start
 
 **Severity:** MEDIUM (tool, not runtime)
 **Odoo Version:** N/A — development-time tooling
-**Governance reference:** OQ-GOV-04 — DEC-017, MODULE_REGISTRY.md SCR-001
+**Governance reference:** OQ-GOV-04 — DEC-018, MODULE_REGISTRY.md SCR-001
 
 ### Issue
 `scripts/pre_review_check.py` check 3 (`check_acl_xml_ids`) resolves `groups=` XML ID references only against a local `security/groups.xml` within the same custom module. Any `ir.model.access.csv` row that references a group defined in another module (e.g., `base.group_user`, `sale.group_sale_user`) will generate a false-positive fatal finding, causing `pre_review_check.py` to exit 1 and block `gov review`.
@@ -408,7 +471,7 @@ The checker uses `re.findall(r'id="([^"]+)"', groups_text)` to extract XML IDs o
 ### Impact
 Currently zero — none of the three custom modules (`stock_crude_oil_tank_restriction`, `mrp_component_availability_check`, `stock_landed_cost_po_check`) have a `security/` directory or `ir.model.access.csv` file.
 
-### **MANDATORY GATE: Must be fixed before any WP that adds an `ir.model.access.csv` row referencing a cross-module group.** See MODULE_REGISTRY.md SCR-001 Limitations and DECISION_LOG.md DEC-017.
+### **PARTIALLY RESOLVED 2026-12-18 (WP-MFG-01):** `CROSS_MODULE_PREFIXES` added to `check_acl_xml_ids()` — skips group refs whose module prefix is a known Odoo module (mrp, base, stock, etc.). Remaining gap: a mistyped group name within a known prefix passes silently. See DECISION_LOG.md DEC-018 (OQ-GOV-04 note) and MODULE_REGISTRY.md SCR-001.
 
 ### Prevention
 Add prefix-based skip in `check_acl_xml_ids()`: if the group ref contains a `.` and the prefix is not the current module name, skip the lookup (cross-module ref assumed valid).

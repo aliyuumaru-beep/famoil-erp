@@ -264,6 +264,26 @@ class TestCheckAclXmlIds(unittest.TestCase):
         self.assertFalse(any('ACL group ref not found' in i for i in issues),
                          f'False positive on known group ref: {issues}')
 
+    def test_cross_module_prefix_skipped(self):
+        """OQ-GOV-04: cross-module refs (mrp.*, base.*, etc.) must not raise false positives."""
+        csv = 'id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink\n'
+        csv += 'access_mrp_user,test,model_my_model,mrp.group_mrp_user,1,1,1,0\n'
+        csv += 'access_mrp_mgr,test,model_my_model,mrp.group_mrp_manager,1,1,1,1\n'
+        csv += 'access_base,test,model_my_model,base.group_user,1,0,0,0\n'
+        # no local groups.xml — none needed for cross-module refs
+        issues = self._run(csv, None)
+        self.assertFalse(any('ACL group ref not found' in i for i in issues),
+                         f'False positive on cross-module group refs: {issues}')
+
+    def test_unknown_local_ref_still_detected(self):
+        """Cross-module skip must not suppress genuinely local unknown refs."""
+        csv = 'id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink\n'
+        csv += 'access_test,test,model_my_model,my_mod.group_nonexistent,1,0,0,0\n'
+        groups = '<odoo><data><record id="group_other" model="res.groups"/></data></odoo>'
+        issues = self._run(csv, groups)
+        self.assertTrue(any('ACL group ref not found' in i for i in issues),
+                        f'Expected ACL finding for unknown local ref, got: {issues}')
+
 
 class TestCheckNoSecrets(unittest.TestCase):
     """check 6 — no hardcoded passwords/secrets"""

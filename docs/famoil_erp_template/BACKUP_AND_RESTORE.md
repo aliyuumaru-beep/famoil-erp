@@ -3,7 +3,7 @@
 ## Backup Structure
 
 ```
-/Users/mac/odoo_backups/famoil_YYYYMMDD_HHMM/
+${HOME}/OdooFolder/odoo_backups/famoil_YYYYMMDD_HHMM/
 ├── Famoil.sql          # Full PostgreSQL plain-text dump
 ├── filestore/          # Attachments and binary files
 ├── odoo.conf           # Config file (passwords stripped)
@@ -16,10 +16,10 @@
 ## Quick Backup (Automated)
 
 ```bash
-bash /Users/mac/odoo17/scripts/backup_famoil.sh
+bash ${HOME}/OdooFolder/odoo17/scripts/backup_famoil.sh
 ```
 
-The script creates a timestamped directory under `/Users/mac/odoo_backups/` with all components.
+The script creates a timestamped directory under `${HOME}/OdooFolder/odoo_backups/` with all components.
 
 ## Manual Backup Steps
 
@@ -34,20 +34,20 @@ Options:
 
 ### 2. Filestore
 ```bash
-cp -r "/Users/mac/Library/Application Support/Odoo/filestore/Famoil/" \
+cp -r "${HOME}/Library/Application Support/Odoo/filestore/Famoil/" \
       "/path/to/backup/filestore/"
 ```
 
 ### 3. Config (strip passwords)
 ```bash
 grep -v "password\|passwd\|pwd\|secret" \
-  /Users/mac/odoo17/odoo/odoo.conf \
+  ${HOME}/OdooFolder/odoo17/odoo/odoo.conf \
   > /path/to/backup/odoo.conf
 ```
 
 ### 4. Custom Addons
 ```bash
-cp -r /Users/mac/odoo17/custom_addons/ /path/to/backup/custom_addons/
+cp -r ${HOME}/OdooFolder/odoo17/custom_addons/ /path/to/backup/custom_addons/
 ```
 
 ## Restore Procedure
@@ -69,27 +69,27 @@ psql -U odoo -d "Famoil" -f "/path/to/backup/Famoil.sql"
 ### 2. Restore Filestore
 ```bash
 cp -r "/path/to/backup/filestore/" \
-      "/Users/mac/Library/Application Support/Odoo/filestore/Famoil/"
+      "${HOME}/Library/Application Support/Odoo/filestore/Famoil/"
 ```
 
 ### 3. Restore Custom Addons
 ```bash
-cp -r /path/to/backup/custom_addons/ /Users/mac/odoo17/custom_addons/
+cp -r /path/to/backup/custom_addons/ ${HOME}/OdooFolder/odoo17/custom_addons/
 ```
 
 ### 4. Restart Odoo
 ```bash
-# Run from /Users/mac/odoo17 — NOT from inside the odoo subdirectory
-source /Users/mac/odoo17/odoo/venv/bin/activate
-python /Users/mac/odoo17/odoo/odoo-bin -d Famoil -r odoo \
-  --addons-path=/Users/mac/odoo17/odoo/odoo/addons,/Users/mac/odoo17/custom_addons,/Users/mac/oca_web
+# Run from ${HOME}/OdooFolder/odoo17 — NOT from inside the odoo subdirectory
+source ${HOME}/OdooFolder/odoo17/odoo/venv/bin/activate
+python ${HOME}/OdooFolder/odoo17/odoo/odoo-bin -d Famoil -r odoo \
+  --addons-path=${HOME}/OdooFolder/odoo17/odoo/odoo/addons,${HOME}/OdooFolder/odoo17/odoo/addons,${HOME}/OdooFolder/odoo17/custom_addons,${HOME}/OdooFolder/odoo17/docker/oca_addons
 ```
 
 ## Backup Log
 
 | Date-Time        | Type       | Path                                    | DB Size | Notes                     |
 |-----------------|------------|-----------------------------------------|---------|---------------------------|
-| 2026-05-22 11:33 | Full Manual | /Users/mac/odoo_backups/famoil_20260522_1133 | 16MB | Phase 1 pre-change backup |
+| 2026-05-22 11:33 | Full Manual | ${HOME}/OdooFolder/odoo_backups/famoil_20260522_1133 | 16MB | Phase 1 pre-change backup |
 
 ## Retention Policy (Recommended — Not Yet Configured)
 

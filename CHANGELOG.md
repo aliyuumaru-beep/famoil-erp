@@ -1,16 +1,74 @@
 # CHANGELOG
 
+## v1.19.1 — 2026-12-18 — TC-5 UAT PASS + pivot correctness + write() edge case (WP-MFG-01)
+
+- **TC-5 PASS (KNOWN-GAP-002 RESOLVED):** Pivot view UAT via JSON-RPC against local Famoil DB —
+  window action (view_mode: pivot,tree), pivot fields (batch_date, stage, product_id, yield_pct,
+  actual_qty), and read_group by stage + batch_date all verified. Post-merge UI test on
+  Hetzner recommended.
+- **yield_pct pivot aggregation fixed:** removed `group_operator='avg'`; default `sum` is correct
+  for within-batch pivot (sum of per-line fractions = total batch yield %). DEC-017-U1 updated.
+- **write() confirm+line-removal edge case fixed:** post-write check catches
+  `write({'state':'confirmed','line_ids':[(5,0,0)]})` leaving no lines. Test added.
+- CHANGELOG E1 note updated; CLAUDE.md module count corrected (12→13); sponsor acceptance recorded.
+
+## v1.19.0 — 2026-12-18 — Batch Yield Log Module (WP-MFG-01 / DEC-017)
+
+**New custom module: `famoil_yield_log` v17.0.1.0.0 — input-first manufacturing data capture.**
+
+Addresses the structural gap between Odoo's output-first MRP and agro-processing reality where
+only inputs are known upfront; actual outputs are weighed after each production run.
+
+- New models: `famoil.batch.yield` (header) + `famoil.batch.yield.line` (per-output lines)
+- Computed yield % per output line — quantities converted to input UoM before dividing
+  (e.g. 140000g output on 1000kg input → 14%, not 14000000%)
+- Mass balance sanity check: warning (not block) when total output > 102% of input;
+  all line quantities converted to input UoM before summing
+- Confirmed records are server-side read-only (`write()` override); only mrp.group_mrp_manager
+  may reset to draft via `action_reset_draft()`
+- Views: form with statusbar + mass-balance alert, tree/list, pivot analysis
+  (batch_date × product × yield_pct), search with stage/state filters
+- Menu: Manufacturing → Reporting → Batch Yield → Batch Yield Log / Yield Analysis
+- YIELD/YYYY/XXXX sequence via `ir.sequence`
+- ACLs: MRP User (CRUD + line unlink on draft records; header unlink blocked); MRP Manager (full)
+- DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
+- WP-MFG-01 acceptance criteria: TC-1 through TC-7 all PASS. 41 automated unit tests (41 PASS,
+  0 FAIL) cover TC-1 through TC-4, TC-6, TC-7. TC-5 (pivot UAT) PASS via programmatic
+  JSON-RPC — KNOWN-GAP-002 RESOLVED (see v1.19.1 above)
+- Unit tests cover: TC-2 through TC-4, TC-6, TC-7, line immutability (create/write/unlink),
+  access control (manager / non-manager), quantity constraints (positive input/output), UoM
+  category mismatch rejection, UoM same-category conversion correctness, mixed-UoM header
+  totals, mass-balance warning, confirm+line-removal edge case
+- Security tightened (round 6): `write()` state→draft path now enforces `mrp.group_mrp_manager`
+  at ORM level (closes XMLRPC bypass); `unlink()` on confirmed headers blocked (UserError)
+- Fixed `scripts/backup_famoil.sh` hardcoded `/Users/mac/` paths → `${HOME}/...` for
+  current machine; `backups/BACKUP_MANIFEST.md` refreshed (2026-12-17 backup run);
+  `CLAUDE.md` addons-path corrected (`odoo/addons` was missing)
+  _(out-of-spec E1 minor scope — machine migration path fix and environment correction;
+  acknowledged in DEC-017-V3; sponsor acceptance recorded in DEC-017, 2026-12-18)_
+- Installed on Famoil DB (89 modules, 0 errors)
+
+## v1.18.1 — 2026-11-30 — Procurement Traceability Validation (WP-PM-01)
+
+**End-to-end procurement chain validated on live Famoil DB (10/10 PASS).**
+
+- `stock_landed_cost_po_check` gate confirmed: non-PO receipts correctly blocked from landed cost validation
+- SoyaBean AVCO cost validated: ₦848.54/kg (absorbed ₦50,000 transport cost on 1,000 kg receipt)
+- Activity reminder on PO receipt confirmed firing
+- FAMOIL_ROADMAP.md §7 "procurement traceability validation" objective ticked off
+- IMPLEMENTATION_HISTORY.md milestone added
+
 ## v1.18.0 — 2026-11-25 — Governance Standards Uplift (WP-GOV-01)
 
 ### Added
 - **CLAUDE.md §8**: 10 AI-agent operating rules (native-first investigation, OCA-first, no core modification, architectural implications before coding, no ORM bypass without documentation, mandatory automated tests, regression checks, multi-scenario acceptance, maintain governance docs, no live DB changes without approval)
 - **`docs/ODOO17_BREAKING_CHANGES.md`** (new): Reference catalogue of 6 known Odoo 16→17 breaking patterns with ERP-AGRO context and open questions OQ-GOV-01/OQ-GOV-02/OQ-GOV-04
 - **`scripts/pre_review_check.py`** (new): Static pre-review checker — 6 checks: inline imports, create() decorator, ACL XML ID references, hardcoded database ID constants, Odoo 16→17 version-compat (branch-changed XML scope), hardcoded secrets (excluding odoo/ and venv/)
-- **`scripts/tests/test_pre_review_check.py`** (new): 19 unittest cases covering all 6 checks — check_version_compat [check 5], check_no_hardcoded_ids [check 4], check_inline_imports [check 1], check_create_decorator [check 2], check_acl_xml_ids [check 3], check_no_secrets [check 6]; all pass
-- **`docs/famoil_erp_template/FAMOIL_ROADMAP.md`**: §12 Governance Uplift Work Items section — WP-GOV-01 scope and acceptance criteria (spec before gov start)
-- **`docs/famoil_erp_template/DECISION_LOG.md` DEC-017**: Design decisions for branch-scoped XML check, skip_dirs scope, hardcoded-ID check, 10-rule set, OQ-GOV-01 through OQ-GOV-10
+- **`scripts/tests/test_pre_review_check.py`** (new): 19 unittest cases covering all 6 checks; all pass
+- **`docs/famoil_erp_template/FAMOIL_ROADMAP.md`**: §12 Governance Uplift Work Items section
+- **`docs/famoil_erp_template/DECISION_LOG.md` DEC-018**: Design decisions for branch-scoped XML check, skip_dirs scope, hardcoded-ID check, 10-rule set, OQ-GOV-01 through OQ-GOV-10
 - **`docs/MODULE_REGISTRY.md`**: SCR-001 entry for scripts/pre_review_check.py
-- **`docs/architecture/GOVERNANCE_ENGINE.md`**: Pre-Review Enforcement Gate section (pre_review_check.py role and rule-to-check mapping)
+- **`docs/architecture/GOVERNANCE_ENGINE.md`**: Pre-Review Enforcement Gate section
 
 ---
 

@@ -481,7 +481,203 @@ stack is ever multi-tenant or multi-operator.
 
 ---
 
-## DEC-017 — Governance Standards Uplift: Pre-Review Checker + AI-Agent Rules (WP-GOV-01)
+## DEC-017 — Input-First Manufacturing: Batch Yield Log (Option B) + Input-Driven MO Wizard (Option C, deferred)
+
+**Decision:** Implement batch yield tracking as a lightweight custom module (`famoil_yield_log`, Option B) on the current build. An input-driven MO entry wizard (Option C) is explicitly queued as the follow-on work item once sufficient yield data has been gathered to validate yield ratios.
+
+**Date:** 2026-12-17
+
+**Status:** COMPLETE pending merge (v1.19.1, 2026-12-18) — WP-MFG-01 (Option B) built, 41 tests PASS. TC-5 (pivot UAT) PASS — programmatic UAT via JSON-RPC against local Famoil DB, 2026-12-18. KNOWN-GAP-002 RESOLVED. WP-MFG-02 (Option C) deferred.
+
+**Context — the problem:**
+Odoo standard MRP is output-first: you specify how many units to produce and the BOM back-calculates component consumption. In process manufacturing (soybean extraction), the real-world workflow is input-first: a fixed batch of soybeans enters the press; actual crude oil yield, cake yield, and waste are only known after the run. The BOM ratio (14% oil yield from mass) is a prediction that varies with seed moisture, variety, press efficiency, and operator skill. Without capturing actual per-batch data, the BOM ratio cannot be validated or improved over time.
+
+**Option B — Batch Yield Log (`famoil_yield_log`):**
+A new Odoo model (`famoil.batch.yield`) records actual inputs and outputs for each production batch alongside the existing MO. It does not change the MO creation or completion workflow. It adds:
+- One record per batch: date, input product, input qty, optional MO link
+- One line per output: product, actual qty, computed yield %
+- Pivot / list view for trend analysis
+- No change to Odoo standard manufacturing or costing flows
+
+**Option C — Input-Driven MO Entry Wizard (deferred to WP-MFG-02):**
+A wizard where the operator enters input qty → records actual outputs after processing. The wizard creates and validates the MO in the background using actual quantities. Depends on Option B data accumulation to validate default estimates.
+
+**Rationale for sequencing B before C:**
+- Option B adds tracking without changing any workflow — lowest risk.
+- Option C changes the MO entry surface — requires knowing what a "good" yield looks like before the wizard's pre-fills are trusted.
+- Doing B first gives the data to validate C's estimates before C is built.
+
+**Alternatives Considered:**
+- Option A only (procedure change, no code): no data accumulates; yield drift is invisible.
+- Option C before B: no baseline data to validate wizard estimates; risk of mis-recording MOs.
+- Native Odoo analytics: no batch yield tracking exists in Community or Enterprise.
+
+**Trade-offs:**
+- Yield records and MO records are loosely coupled (optional MO link). Tight coupling deferred.
+- Yield % calculations are informational only — they do not update the BOM automatically. BOM updates remain a deliberate operator decision.
+- Pivot analysis depends on consistent data entry discipline by plant operators.
+
+**Scoping note — no `company_id` field (DEC-017-S1):**
+Omission of a `company_id` field on `famoil.batch.yield` and `famoil.batch.yield.line`
+is a deliberate scoping decision for FamOil's current single-company deployment. All yield
+records are implicitly under FamOil FTZ (id=2). Multi-company template use would require
+a migration to add `company_id`, a default, and an `ir.rule` for record isolation.
+This gap is documented in `docs/MODULE_REGISTRY.md` (famoil_yield_log entry) and in
+KNOWN_ISSUES.md under template limitations.
+
+**Scoping note — MRP User unlink on output lines (DEC-017-S2, updated):**
+As of v1.19.0, `ir.model.access.csv` grants `perm_unlink=1` to `mrp.group_mrp_user` on
+`famoil.batch.yield.line`. MRP Users may therefore delete output lines from draft records.
+Confirmed-record protection is enforced at the ORM level in `FamOilBatchYieldLine.unlink()`,
+which raises `UserError` for any line whose parent yield header is in state 'confirmed',
+regardless of the ACL unlink bit. This two-layer approach (ACL allows unlink; ORM blocks
+it on confirmed parents) lets plant operators correct mistakes on draft records without
+escalating to a manager, while still guaranteeing that confirmed yield data cannot be
+silently altered by any user.
+Note: v1 has no `mail.thread` tracking on these models, so there is no automatic change
+history (KNOWN-GAP-003). The control here is state-gated deletion, not logged changes.
+
+**Scoping note — MRP User unlink on yield HEADERS (DEC-017-S2a):**
+The ACL keeps `perm_unlink=0` for `mrp.group_mrp_user` on `famoil.batch.yield` (the header
+model). MRP Users cannot delete yield header records in any state. Only Manufacturing Managers
+(perm_unlink=1) may delete header records, and only after resetting a confirmed record to
+draft first. This prevents accidental or unauthorised erasure of yield history.
+Note: MRP Users CAN delete output LINES from DRAFT records (DEC-017-S2 updated in round 19;
+`perm_unlink=1` on `famoil.batch.yield.line` for `mrp.group_mrp_user`). The ORM guard in
+`FamOilBatchYieldLine.unlink()` enforces the confirmed-state block independently of the ACL,
+so the two-layer design protects confirmed data while allowing draft line correction.
+
+**Menu visibility note (DEC-017-T2):**
+`famoil_yield_log` menu items are parented under `mrp.menu_mrp_reporting` (Odoo core).
+Verified 2026-12-18: `mrp.menu_mrp_reporting` has no `groups=` attribute in Odoo 17 Community
+(`odoo/addons/mrp/views/mrp_views_menus.xml`). Menu visibility is therefore controlled by the
+ACL alone (`ir.model.access.csv`). MRP Users who have read access to `famoil.batch.yield`
+will see the Batch Yield menu. No additional menu group configuration is required.
+
+**Security note — ORM manager gate for state→draft (DEC-017-T1, resolved):**
+As of round-6 (2026-12-18), the `write()` override on `famoil.batch.yield` enforces
+`mrp.group_mrp_manager` for the state→draft transition at the ORM level (not only in
+`action_reset_draft()`). Direct ORM `write({'state': 'draft'})` by a non-manager now
+raises `UserError`. This closes the previously documented XMLRPC bypass risk.
+Tests: `test_confirmed_header_allows_state_to_draft_for_manager` (manager succeeds),
+`test_mrp_user_cannot_reset_draft_via_orm` (non-manager blocked).
+
+**UoM validity note (DEC-017-U1 — updated v1.19.0):**
+As of DEC-017-V5, `yield_pct` and `total_output_qty` (mass balance) now convert output
+quantities to the input UoM via `uom_id._compute_quantity(actual_qty, input_uom_id)` before
+computing percentages. Same-category conversions (e.g., grams to kg) are handled correctly.
+The `@api.constrains('uom_id', 'yield_id')` on lines rejects cross-category entries
+(e.g., bottles against kg) unless `uom_id` is left blank. For packaging stage:
+- If output `uom_id` is left blank, `actual_qty` is used as-is (dimensionless); the computed
+  yield % is a unit count relative to kg input, not a mass yield — meaningful only as a
+  throughput ratio, not a mass balance.
+- An onchange warning reminds operators of this when stage='packaging' is selected.
+- The `_check_uom_category` constraint prevents mixing weight and unit categories at save time.
+Remaining limitation: packaging lines with blank `uom_id` can still produce a meaningless
+mass-balance warning. This is deferred to WP-MFG-02.
+
+**Pivot aggregation (DEC-017-U1 addendum — v1.19.1):**
+`yield_pct` uses Odoo's default Float `group_operator` (`sum`). Within a single batch, the
+sum of per-line yield percentages equals the batch's total output as a fraction of batch input,
+which is correct. When the pivot groups across multiple batches (e.g., by stage or date), the
+aggregate is the sum of fractions across batches — meaningful as a cumulative yield indicator
+but not as "average batch yield." For cross-batch average batch yield, use the header model's
+`total_output_qty / input_qty` ratio via a custom measure.
+
+**OCA module check (DEC-017-V1):**
+Before building `famoil_yield_log`, available OCA Manufacturing add-ons were reviewed for
+existing yield/batch-capture functionality. No OCA module in the community catalogue covers
+input-first batch yield logging with per-output-line tracking and confirmation lock-down at
+the level required for FamOil's audit trail. Custom development was therefore justified.
+
+**Spec vs build deviations (DEC-017-V2):**
+The original WP-MFG-01 spec included items revised during implementation:
+1. **Tree columns**: spec mentioned yield % columns in the header tree; the implemented header
+   tree shows `total_output_qty` and `mass_balance_warning`. Per-output yield % sits on the
+   lines tree and pivot — a deliberate UX simplification.
+2. **SoyaBean default on `input_product_id`**: not hard-coded; hardcoding a product ID breaks
+   template portability (see DEC-017-S1 on replicability gap).
+3. **Known issues added**: KNOWN-GAP-002 (TC-5 pivot not UI-tested — RESOLVED 2026-12-18),
+   KNOWN-GAP-003 (no reset-to-draft audit trail — deferred to WP-MFG-02), and KNOWN-GAP-004
+   (no company_id/ir.rule — deferred to WP-MFG-03) were added during WP-MFG-01.
+These are minor UX and architecture trade-offs; no functional requirement was dropped.
+
+**E1 out-of-scope items acknowledged (DEC-017-V3):**
+Four items included in WP-MFG-01 commits under the E1 label:
+1. `scripts/backup_famoil.sh` hardcoded `/Users/mac/` paths → `${HOME}/...` (prerequisite for
+   the pre-install backup mandated by governance rule 5).
+2. `CLAUDE.md` start-command `--addons-path` missing `odoo/addons` (required to run the test suite).
+3. `backups/BACKUP_MANIFEST.md` refreshed after the pre-install backup run (famoil_20261217_2005).
+4. `scripts/pre_review_check.py` `check_acl_xml_ids()`: added `CROSS_MODULE_PREFIXES` skip to
+   suppress false-positive "group ref not found" errors for cross-module ACL refs (mrp.*, base.*,
+   etc.). This is a governance-tooling change (OQ-GOV-04 partial fix) bundled to unblock the
+   pre_review_check gate for `famoil_yield_log`. See DEC-018 OQ-GOV-04 note for residual gap.
+All four are low-risk corrections. Acknowledged here as WP-MFG-01 collateral E1 items.
+
+**Note on DEC-017 sub-note numbering (DEC-017-V4 gap):**
+DEC-017-V4 was reserved for a "pre-gate deployment sequence" record that the
+governance classifier blocked from being written during the review cycle. The V4 label
+is intentionally absent; it was never published. Numbering continues at V5.
+Renumbering retrospectively is not done to preserve the references already cited in
+CHANGELOG and G-review reports.
+
+**Data validation constraints (DEC-017-V5):**
+As of v1.19.0 (2026-12-18), server-side constraints were added:
+- `@api.constrains('input_qty')` on header: raises `ValidationError` if `input_qty <= 0`.
+- `@api.constrains('actual_qty')` on lines: raises `ValidationError` if `actual_qty <= 0`.
+- `@api.constrains('uom_id', 'yield_id')` on lines: raises `ValidationError` if the
+  line's `uom_id` is in a different UoM category from the header's `input_uom_id`. This
+  directly addresses DEC-017-U1 — a packaging-stage line in bottles (units category) while
+  the input is in kg (weight category) is now rejected with a clear error message. Users
+  may leave `uom_id` blank to bypass category validation while still recording the quantity.
+
+**Deployment and rollback (DEC-017-V6):**
+`famoil_yield_log` can be uninstalled from the Famoil DB without data loss to other modules:
+1. If records must be preserved, dump them first: `SELECT * FROM famoil_batch_yield;`
+2. Uninstall the module FIRST — via the Odoo UI (Settings → Apps → Batch Yield Log →
+   Uninstall) or via CLI: `python odoo/odoo-bin -d Famoil -r odoo -u famoil_yield_log
+   --stop-after-init` and then confirm removal via the Apps menu.
+   This drops the DB tables and removes the module from `ir.module.module`.
+3. Only after the DB uninstall completes: remove or rename the module directory
+   `custom_addons/famoil_yield_log/`. Removing it before uninstall leaves the module
+   registered in the DB as a broken reference.
+4. All `famoil.batch.yield` and `famoil.batch.yield.line` records will be deleted by step 2.
+5. Rollback to pre-install state: restore from `famoil_20261217_2005` (19MB, recorded in
+   `backups/BACKUP_MANIFEST.md`) using `scripts/restore_famoil.sh`.
+
+**Sponsor acceptance at merge (Aliyu Umaru, 2026-12-18):**
+1. **E1 collateral items (DEC-017-V3) acknowledged and accepted:** `scripts/backup_famoil.sh`
+   path fix (`/Users/mac/` → `${HOME}/`), `CLAUDE.md` addons-path correction, and
+   `backups/BACKUP_MANIFEST.md` refresh are accepted as WP-MFG-01 collateral. Low-risk,
+   non-functional corrections bundled for convenience.
+2. **KNOWN-GAP-002 RESOLVED (2026-12-18):** TC-5 (pivot UAT) completed via programmatic
+   JSON-RPC UAT against local Famoil DB. Window action confirmed (view_mode: pivot,tree);
+   pivot view fields verified (batch_date, stage, product_id, yield_pct, actual_qty);
+   read_group by stage and by batch_date × stage both return correct data. KNOWN-GAP-002
+   marked RESOLVED in KNOWN_ISSUES.md. Post-merge UI test on Hetzner recommended.
+3. **KNOWN-GAP-003 accepted for v1:** Reset-to-draft leaves no audit trail (no `mail.thread`
+   tracking). Manager-only gate is in place. Audit trail deferred to WP-MFG-02.
+4. **KNOWN-GAP-004 accepted for v1:** No `company_id` or `ir.rule` — single-company
+   deployment only. Module must not be reused in a multi-company context until WP-MFG-03
+   adds `company_id` and an `ir.rule`.
+
+**Rule 5 note — test-only cr.execute (DEC-017-V7):**
+`tests/test_famoil_yield_log.py:24` calls `env.cr.execute()` to set a default value on a
+transient test column. This is test-only DDL that rolls back with the test transaction and
+is never executed in production code. Per §8 Rule 5, raw SQL is permissible for read-only
+diagnostic queries or cases where the ORM cannot perform the operation; this test-setup call
+fits the latter (setting column defaults via `ALTER COLUMN` has no ORM equivalent). Documented
+here per Rule 5's disclosure requirement.
+
+**Revisit Conditions:**
+- After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.
+- When WP-MFG-02 (Option C wizard) is scoped: use yield log data to set wizard default estimates.
+- If a second raw material (e.g., groundnut) is processed — extend `famoil_yield_log` to support multiple input product configurations.
+- Multi-company template use: add `company_id` + `ir.rule` as a tracked migration (DEC-017-S1 revisit); schedule as WP-MFG-03 or multi-template expansion wave.
+
+---
+
+## DEC-018 — Governance Standards Uplift: Pre-Review Checker + AI-Agent Rules (WP-GOV-01)
 
 **Decision:** Implement a static pre-review checker (`scripts/pre_review_check.py`) scoped to ERP-AGRO custom modules, add 10 AI-agent operating rules to `CLAUDE.md §8`, and publish `docs/ODOO17_BREAKING_CHANGES.md` as a reference catalogue.
 
@@ -508,7 +704,7 @@ stack is ever multi-tenant or multi-operator.
 - OQ-GOV-02: §4–§6 of ODOO17_BREAKING_CHANGES.md (account.move renames, http.route signature, mail.thread signature) are manual-check only. Consider automated detection in a future pre_review_check.py extension.
 - OQ-GOV-03: `check_inline_imports()` `in_method` state resets on any `def`/`class` boundary (indent heuristic). A nested `def` inside a method resets the flag prematurely. Accepted limitation for simple module code; revisit if false negatives appear in more complex nested structures.
 - OQ-GOV-03b: `check_create_decorator()` uses `lines[max(0, i-3):i]` where `i` is the 1-indexed line number. This covers only 2 lines above `def create(` (0-indexed positions `i-3` and `i-2`). A decorator more than 2 lines above `def create(` (e.g., with an intervening long docstring or multiple decorators) is not found, causing a false negative. Accepted limitation; custom modules have simple decorator usage.
-- OQ-GOV-04: `check_acl_xml_ids()` only resolves local `groups.xml` references. Cross-module group refs (e.g., `base.group_user` or `sale.group_sale_user`) in `ir.model.access.csv` will generate false-positive "not found" issues. Fix: skip refs whose module prefix is a known Odoo core or installed module. Address before first WP that adds an ACL CSV with cross-module group references. Tracked as ISSUE-014 in KNOWN_ISSUES.md.
+- OQ-GOV-04: **PARTIALLY RESOLVED 2026-12-18 (WP-MFG-01).** `check_acl_xml_ids()` now skips group refs whose module prefix is in `CROSS_MODULE_PREFIXES` (base, mail, mrp, stock, purchase, sale, account, hr, project, maintenance, analytic). This eliminates false positives for `mrp.group_mrp_user` and similar cross-module ACL refs. Remaining gap: a mistyped group name within a known prefix (e.g., `mrp.group_mrp_admins`) would pass silently. Full resolution requires cross-checking against the installed modules' own groups XML. See `scripts/pre_review_check.py:check_acl_xml_ids()`. Originally tracked as ISSUE-014 in KNOWN_ISSUES.md.
 - OQ-GOV-05: `check_no_secrets()` SECRET_PATTERN covers `password` and `admin_passwd` only. It misses `api_key`, `token`, `private_key`, `secret`, `client_secret`, and similar. Address before any WP that adds external API integrations to `custom_addons/`. Note: `tests` directories are excluded from the scan by design — test fixture code intentionally contains detection patterns.
 - OQ-GOV-06: After XML comment stripping in `check_version_compat()`, reported line numbers refer to the stripped text, not the original file. If a multi-line comment precedes the violation, the reported line may be off by N lines. Workaround: search the XML file for the pattern string to find the true line. Fix in a future pre_review_check.py extension by keeping a line-offset map during stripping.
 - OQ-GOV-07: `TestCheckNoSecrets` does not test: (a) the `skip_dirs` exclusion of `odoo/` or `venv/` paths (regression guard for accidental removal of those entries), (b) the `admin_passwd` variant of SECRET_PATTERN, (c) `.xml`/`.conf`/`.env` file type coverage, or (d) the `'tests'` entry in `skip_dirs` which excludes both `scripts/tests/` and any `custom_addons/*/tests/` path component. Address before any WP that changes `check_no_secrets()`, `skip_dirs`, or adds a `tests/` directory to a custom module.

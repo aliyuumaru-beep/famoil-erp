@@ -537,21 +537,15 @@ silently altered by any user.
 Note: v1 has no `mail.thread` tracking on these models, so there is no automatic change
 history (KNOWN-GAP-003). The control here is state-gated deletion, not logged changes.
 
-**Scoping note — `perm_unlink=0` for MRP User on yield HEADERS (DEC-017-S2a):**
-The same ACL also sets `perm_unlink=0` for `mrp.group_mrp_user` on `famoil.batch.yield`
-(the header model). This is intentional and extends DEC-017-S2: MRP Users cannot delete
-any yield record — header or line — in any state. Only Manufacturing Managers (full ACL)
-may delete header records, and only after resetting a confirmed record to draft. This
-prevents accidental or unauthorised erasure of yield history by plant operators.
-
-The implication for the form UI: when an MRP User is editing a draft record's line tree,
-the row-delete trash icon calls `unlink()` and raises an AccessError. MRP Users are expected
-to correct a mistaken line by overwriting it (`write()`), not deleting it. This workflow is
-tested in `test_mrp_user_can_add_lines_to_draft` (MRP User writes to a draft line successfully).
-If a future operational requirement demands that MRP Users delete draft lines, grant
-`perm_unlink=1` for `mrp.group_mrp_user` on `famoil.batch.yield.line` — the ORM-level guard
-in `FamOilBatchYieldLine.unlink()` already prevents deletion of CONFIRMED lines regardless
-of the ACL unlink bit.
+**Scoping note — MRP User unlink on yield HEADERS (DEC-017-S2a):**
+The ACL keeps `perm_unlink=0` for `mrp.group_mrp_user` on `famoil.batch.yield` (the header
+model). MRP Users cannot delete yield header records in any state. Only Manufacturing Managers
+(perm_unlink=1) may delete header records, and only after resetting a confirmed record to
+draft first. This prevents accidental or unauthorised erasure of yield history.
+Note: MRP Users CAN delete output LINES from DRAFT records (DEC-017-S2 updated in round 19;
+`perm_unlink=1` on `famoil.batch.yield.line` for `mrp.group_mrp_user`). The ORM guard in
+`FamOilBatchYieldLine.unlink()` enforces the confirmed-state block independently of the ACL,
+so the two-layer design protects confirmed data while allowing draft line correction.
 
 **Security note — ORM manager gate for state→draft (DEC-017-T1, resolved):**
 As of round-6 (2026-12-18), the `write()` override on `famoil.batch.yield` enforces

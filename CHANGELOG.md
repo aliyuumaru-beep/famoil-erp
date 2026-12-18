@@ -18,7 +18,7 @@ only inputs are known upfront; actual outputs are weighed after each production 
   (batch_date × product × yield_pct), search with stage/state filters
 - Menu: Manufacturing → Reporting → Batch Yield → Batch Yield Log / Yield Analysis
 - YIELD/YYYY/XXXX sequence via `ir.sequence`
-- ACLs: MRP User (CRUD, no delete), MRP Manager (full)
+- ACLs: MRP User (CRUD + line unlink on draft records; header unlink blocked); MRP Manager (full)
 - DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
 - WP-MFG-01 6/7 smoke tests PASS (TC-5 pivot not yet UI-tested — KNOWN-GAP-002, sponsor
   acceptance required before merge); test suite: 37 unit tests covering TC-2, TC-3, TC-4,

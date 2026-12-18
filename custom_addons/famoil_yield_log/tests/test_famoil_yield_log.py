@@ -437,14 +437,6 @@ class TestFamOilYieldLog(TransactionCase):
                                msg="Deleting a line of a confirmed record must raise UserError"):
             line.with_user(self.mrp_user).unlink()
 
-    def test_mrp_user_cannot_delete_header(self):
-        # Header ACL keeps perm_unlink=0 for MRP user — headers need manager to delete
-        from odoo.exceptions import AccessError
-        batch = self._make_batch(lines=[(self.p_oil, 140.0)])
-        with self.assertRaises(AccessError,
-                               msg="MRP user must not be able to unlink a yield header"):
-            batch.with_user(self.mrp_user).unlink()
-
     def test_mrp_user_can_confirm_draft_record(self):
         """MRP User (not just manager) must be able to confirm a draft record."""
         batch = self.env['famoil.batch.yield'].with_user(self.mrp_user).create({

@@ -411,6 +411,16 @@ class TestFamOilYieldLog(TransactionCase):
                                    "when lines exist must raise ValidationError"):
             batch.write({'input_uom_id': unit_uom.id})
 
+    def test_confirm_with_simultaneous_line_removal_blocked(self):
+        """write({'state':'confirmed','line_ids':[(5,0,0)]}) must not leave confirmed+empty."""
+        batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        with self.assertRaises(UserError,
+                               msg="Simultaneous confirm+line-removal must raise UserError"):
+            # ORM command 5 = unlink all one2many children
+            batch.write({'state': 'confirmed', 'line_ids': [(5, 0, 0)]})
+        # batch must remain draft with its line intact
+        self.assertEqual(batch.state, 'draft')
+
     def test_confirmed_header_mrp_user_rejects_field_edit(self):
         """MRP User gets UserError when editing non-state fields on a confirmed header."""
         batch = self._make_batch(lines=[(self.p_oil, 140.0)])

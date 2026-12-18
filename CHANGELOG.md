@@ -21,7 +21,7 @@ only inputs are known upfront; actual outputs are weighed after each production 
 - ACLs: MRP User (CRUD + line unlink on draft records; header unlink blocked); MRP Manager (full)
 - DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
 - WP-MFG-01 6/7 smoke tests PASS (TC-5 pivot not yet UI-tested — KNOWN-GAP-002, sponsor
-  acceptance required before merge); test suite: 37 unit tests covering TC-2, TC-3, TC-4,
+  acceptance required before merge); test suite: 38 unit tests covering TC-2, TC-3, TC-4,
   TC-6, TC-7, line immutability (create/write/unlink), access control (manager / non-manager),
   quantity constraints (positive input/output), UoM category mismatch rejection, UoM
   same-category conversion correctness, mixed-UoM header totals and mass-balance warning

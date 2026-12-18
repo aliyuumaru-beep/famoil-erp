@@ -99,11 +99,6 @@ class FamOilBatchYield(models.Model):
                 raise UserError(_("Cannot confirm: no output lines recorded."))
 
     def write(self, vals):
-        # Guard state→confirmed: enforce line check at ORM level so direct
-        # write({'state':'confirmed'}) is equivalent to action_confirm().
-        if vals.get('state') == 'confirmed':
-            self.filtered(lambda r: r.state != 'confirmed')._check_lines_before_confirm()
-
         confirmed = self.filtered(lambda r: r.state == 'confirmed')
         if confirmed:
             only_state_to_draft = set(vals.keys()) == {'state'} and vals.get('state') == 'draft'
@@ -118,7 +113,13 @@ class FamOilBatchYield(models.Model):
                 raise UserError(_(
                     "Only a Manufacturing Manager can reset a confirmed yield record to draft."
                 ))
-        return super().write(vals)
+        result = super().write(vals)
+        # Post-write check: a simultaneous {'state': 'confirmed', 'line_ids': [(5,)]}
+        # would pass a pre-write lines check, then remove all lines inside super().
+        # Checking after super() catches that edge case.
+        if vals.get('state') == 'confirmed':
+            self.filtered(lambda r: r.state == 'confirmed')._check_lines_before_confirm()
+        return result
 
     def unlink(self):
         for rec in self:

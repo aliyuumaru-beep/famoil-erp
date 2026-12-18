@@ -368,7 +368,7 @@ Test scenarios (required before gov review):
   TC-6: Confirmed record — all fields read-only
   TC-7: Draft record — editable, can add/remove lines
 
-Status: COMPLETE (2026-12-17 — 7/7 smoke tests PASS; v1.19.0)
+Status: COMPLETE (2026-12-17 — 6/7 smoke tests PASS; TC-5 N/A — KNOWN-GAP-002; v1.19.0)
 
 ---
 

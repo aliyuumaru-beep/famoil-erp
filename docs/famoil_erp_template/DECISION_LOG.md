@@ -517,6 +517,24 @@ A wizard where the operator enters input qty → records actual outputs after pr
 - Yield % calculations are informational only — they do not update the BOM automatically. BOM updates remain a deliberate operator decision.
 - Pivot analysis depends on consistent data entry discipline by plant operators.
 
+**Scoping note — no `company_id` field (DEC-017-S1):**
+Omission of a `company_id` field on `famoil.batch.yield` and `famoil.batch.yield.line`
+is a deliberate scoping decision for FamOil's current single-company deployment. All yield
+records are implicitly under FamOil FTZ (id=2). Multi-company template use would require
+a migration to add `company_id`, a default, and an `ir.rule` for record isolation.
+This gap is documented in `docs/MODULE_REGISTRY.md` (famoil_yield_log entry) and in
+KNOWN_ISSUES.md under template limitations.
+
+**Scoping note — `perm_unlink=0` for MRP User on output lines (DEC-017-S2):**
+The ACL `ir.model.access.csv` sets `perm_unlink=0` for `mrp.group_mrp_user` on
+`famoil.batch.yield.line` for all states (draft and confirmed). This is intentional:
+only Manufacturing Managers should permanently delete yield data, regardless of record state.
+MRP Users can create and modify lines on draft records (perm_create=1, perm_write=1) but
+cannot delete them. The editable one2many tree's trash-icon delete calls `unlink()` on the
+child and is also blocked for MRP Users. If an MRP User enters the wrong product, they
+correct it by modifying the existing line rather than deleting it. This design preserves
+the full audit trail of all data entry activity.
+
 **Accepted trade-off — ORM immutability bypass on header state→draft (DEC-017-T1):**
 The `write()` override on `famoil.batch.yield` allows `{'state': 'draft'}` writes
 to pass through without a manager group check. This is intentional: the check lives in

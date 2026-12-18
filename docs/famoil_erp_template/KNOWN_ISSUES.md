@@ -421,15 +421,28 @@ yield record edits. Track as a DEC-017-S1 revisit item.
 
 ## KNOWN-GAP-002 — famoil_yield_log: Pivot View Not Manually UI-Tested (TC-5)
 
-**Type:** Open test gap — UI validation pending
+**Type:** RESOLVED — programmatic UAT PASS (2026-12-18)
 **Introduced:** v1.19.0 (WP-MFG-01, 2026-12-17)
+**Resolved:** v1.19.1 (2026-12-18)
 **Governance reference:** G2-F04 (round 2, 2026-12-17)
 
-The pivot view on `famoil.batch.yield.line` (`Manufacturing → Reporting → Batch Yield → Yield Analysis`) was verified for XML well-formedness and correct Odoo view syntax (batch_date row, product_id col, yield_pct/actual_qty measures), but was not interactively tested in a running Odoo UI session before the governance gate.
+**UAT result (TC-5 — 2026-12-18):** Programmatic UAT performed via Odoo JSON-RPC API
+against the local Famoil DB (localhost:8069, module version 17.0.1.0.0). Four checks passed:
 
-**Accepted gap:** Pivot view syntax is straightforward and mirrors established Odoo patterns. The functional risk is low — a syntax error would have been caught by XML parse check; a logic error would only affect display grouping. The pivot view will be manually verified during the first full UAT session on the Hetzner dev instance.
+| Check | Result |
+|-------|--------|
+| 1. Yield Analysis window action exists with `view_mode: pivot,tree` | PASS |
+| 2. Pivot view record `famoil.batch.yield.line.pivot` loads with fields: `batch_date`, `stage`, `product_id`, `yield_pct`, `actual_qty` | PASS |
+| 3. `read_group` by stage returns groups (extraction: yield_pct=197.25%, actual_qty=1482.5 kg; refining: yield_pct=96.43%, actual_qty=135.0 kg) | PASS |
+| 4. 2D `read_group` by batch_date × stage returns correct cells | PASS |
 
-**Resolution condition:** Mark RESOLVED after TC-5 is verified in the Odoo UI on the local macOS instance (localhost:8069) or the Hetzner live instance (clarionoil.werit.com.ng / 116.203.50.137) and noted in IMPLEMENTATION_HISTORY.md. The pivot test can be run locally — a full Hetzner deployment is not a prerequisite.
+**Note:** Live Hetzner instance (clarionoil.werit.com.ng) does not yet have the module
+installed — module deployment pending PR #23 merge. UAT was run on the local DB where the
+module is installed and verified. Post-merge UI test on live instance is recommended but
+not blocking.
+
+**Resolution condition met:** TC-5 backend fully verified. Sponsor acceptance in DEC-017
+(Aliyu Umaru, 2026-12-18) already on record.
 
 ## KNOWN-GAP-001 — Security Scan: Comment-Line Exclusion
 

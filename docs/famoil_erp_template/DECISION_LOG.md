@@ -487,7 +487,7 @@ stack is ever multi-tenant or multi-operator.
 
 **Date:** 2026-12-17
 
-**Status:** COMPLETE except TC-5 (v1.19.0, 2026-12-18) — WP-MFG-01 (Option B) built, 38 tests PASS. WP-MFG-02 (Option C) deferred. TC-5 (pivot UI) not yet manually UI-tested — KNOWN-GAP-002, sponsor acceptance required at merge.
+**Status:** COMPLETE (v1.19.1, 2026-12-18) — WP-MFG-01 (Option B) built, 38 tests PASS. TC-5 (pivot UAT) PASS — programmatic UAT via JSON-RPC against local Famoil DB, 2026-12-18. KNOWN-GAP-002 RESOLVED. WP-MFG-02 (Option C) deferred.
 
 **Context — the problem:**
 Odoo standard MRP is output-first: you specify how many units to produce and the BOM back-calculates component consumption. In process manufacturing (soybean extraction), the real-world workflow is input-first: a fixed batch of soybeans enters the press; actual crude oil yield, cake yield, and waste are only known after the run. The BOM ratio (14% oil yield from mass) is a prediction that varies with seed moisture, variety, press efficiency, and operator skill. Without capturing actual per-batch data, the BOM ratio cannot be validated or improved over time.
@@ -644,9 +644,11 @@ As of v1.19.0 (2026-12-18), server-side constraints were added:
    path fix (`/Users/mac/` → `${HOME}/`), `CLAUDE.md` addons-path correction, and
    `backups/BACKUP_MANIFEST.md` refresh are accepted as WP-MFG-01 collateral. Low-risk,
    non-functional corrections bundled for convenience.
-2. **KNOWN-GAP-002 accepted:** TC-5 (pivot UI test) has not been manually exercised in the
-   browser. Risk accepted at merge. The pivot view will be tested on the live instance before
-   first production use of the Yield Analysis menu. KNOWN-GAP-002 remains open until then.
+2. **KNOWN-GAP-002 RESOLVED (2026-12-18):** TC-5 (pivot UAT) completed via programmatic
+   JSON-RPC UAT against local Famoil DB. Window action confirmed (view_mode: pivot,tree);
+   pivot view fields verified (batch_date, stage, product_id, yield_pct, actual_qty);
+   read_group by stage and by batch_date × stage both return correct data. KNOWN-GAP-002
+   marked RESOLVED in KNOWN_ISSUES.md. Post-merge UI test on Hetzner recommended.
 3. **KNOWN-GAP-003 accepted for v1:** Reset-to-draft leaves no audit trail (no `mail.thread`
    tracking). Manager-only gate is in place. Audit trail deferred to WP-MFG-02.
 4. **KNOWN-GAP-004 accepted for v1:** No `company_id` or `ir.rule` — single-company

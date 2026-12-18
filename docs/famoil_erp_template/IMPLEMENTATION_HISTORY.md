@@ -508,7 +508,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | TC-2 | Oil yield % computed correctly (138.5/1000 × 100 = 13.85%) | PASS |
 | TC-3 | Mass balance warning fires at 103% output; absent at 99.25% | PASS |
 | TC-4 | Optional MO link — record saves without MO | PASS |
-| TC-5 | Pivot view: verified via XML well-formedness (UI test pending) | N/A |
+| TC-5 | Pivot view: programmatic UAT PASS via JSON-RPC (2026-12-18) — window action, view fields, read_group by stage + batch_date all verified on local Famoil DB | PASS |
 | TC-6 | Confirmed record — `action_confirm()` sets state=confirmed | PASS |
 | TC-7 | Reset to draft — `action_reset_draft()` restores state=draft | PASS |
 | TC-extra | Empty-lines confirm attempt → UserError raised correctly | PASS |

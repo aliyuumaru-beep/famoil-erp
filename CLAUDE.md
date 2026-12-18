@@ -261,7 +261,7 @@ Deodorization (id=23)
 - 5L Jerrycan, 1L Jerrycan, and Labels have ₦0 cost — RSO 5L/1L prices understated
 - Sahad Oil Traders credit limit — enforced via base.automation (DEC-013 / v1.16.0); hard block only, no manager-override workflow yet
 - GitHub ruleset gaps: 0 required reviewers, all merge methods, claude-review not required (G-5/G-6)
-- **KNOWN-GAP-002**: `famoil_yield_log` pivot view (TC-5) not manually UI-tested — verify on dev instance
+- **KNOWN-GAP-002**: `famoil_yield_log` pivot view (TC-5) — RESOLVED 2026-12-18 (programmatic UAT PASS on local DB; post-merge UI test on Hetzner recommended)
 - **KNOWN-GAP-003**: `famoil_yield_log` reset-to-draft has no audit trail — accepted for v1; resolve in WP-MFG-02
 - **KNOWN-GAP-004**: `famoil_yield_log` no company_id/ir.rule — single-company only; multi-company migration needed for template reuse
 

@@ -31,7 +31,7 @@ only inputs are known upfront; actual outputs are weighed after each production 
   current machine; `backups/BACKUP_MANIFEST.md` refreshed (2026-12-17 backup run);
   `CLAUDE.md` addons-path corrected (`odoo/addons` was missing)
   _(out-of-spec E1 minor scope — machine migration path fix and environment correction;
-  acknowledged in DEC-017-V3; sponsor acknowledgment pending at merge)_
+  acknowledged in DEC-017-V3; sponsor acceptance recorded in DEC-017, 2026-12-18)_
 - Installed on Famoil DB (89 modules, 0 errors)
 
 ## v1.18.0 — 2026-11-30 — Procurement Traceability Validation (WP-PM-01)

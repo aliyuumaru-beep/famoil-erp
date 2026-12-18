@@ -532,8 +532,11 @@ only Manufacturing Managers should permanently delete yield data, regardless of 
 MRP Users can create and modify lines on draft records (perm_create=1, perm_write=1) but
 cannot delete them. The editable one2many tree's trash-icon delete calls `unlink()` on the
 child and is also blocked for MRP Users. If an MRP User enters the wrong product, they
-correct it by modifying the existing line rather than deleting it. This design preserves
-the full audit trail of all data entry activity.
+correct it by modifying the existing line rather than deleting it. This design ensures that
+only Manufacturing Managers can permanently remove yield line data — the correction-not-delete
+workflow limits the data-loss surface for plant operators.
+Note: v1 has no `mail.thread` tracking on these models, so there is no automatic change
+history (KNOWN-GAP-003). The control here is preventing deletion, not logging changes.
 
 **Scoping note — `perm_unlink=0` for MRP User on yield HEADERS (DEC-017-S2a):**
 The same ACL also sets `perm_unlink=0` for `mrp.group_mrp_user` on `famoil.batch.yield`

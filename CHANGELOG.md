@@ -26,8 +26,10 @@ only inputs are known upfront; actual outputs are weighed after each production 
 - Fixed CLAUDE.md start command: `odoo/addons` was missing from `--addons-path`
   _(out-of-spec E1 minor scope — environment path correction, not a WP-MFG-01 feature)_
 - Fixed `scripts/backup_famoil.sh` hardcoded `/Users/mac/` paths → `${HOME}/...` for
-  current machine; `backups/BACKUP_MANIFEST.md` refreshed (2026-12-17 backup run)
-  _(out-of-spec E1 minor scope — machine migration path fix)_
+  current machine; `backups/BACKUP_MANIFEST.md` refreshed (2026-12-17 backup run);
+  `CLAUDE.md` addons-path corrected (`odoo/addons` was missing)
+  _(out-of-spec E1 minor scope — machine migration path fix; acknowledged in DEC-017-V3;
+  sponsor acknowledgment pending at merge)_
 - Installed on Famoil DB (89 modules, 0 errors)
 
 ## v1.18.0 — 2026-11-30 — Procurement Traceability Validation (WP-PM-01)

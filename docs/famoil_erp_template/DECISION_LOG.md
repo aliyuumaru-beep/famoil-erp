@@ -487,7 +487,7 @@ stack is ever multi-tenant or multi-operator.
 
 **Date:** 2026-12-17
 
-**Status:** COMPLETE (v1.19.0, 2026-12-18) — WP-MFG-01 (Option B) built, 26 tests PASS. WP-MFG-02 (Option C) deferred. TC-5 (pivot UI) open gap — KNOWN-GAP-002.
+**Status:** COMPLETE (v1.19.0, 2026-12-18) — WP-MFG-01 (Option B) built, 29 tests PASS. WP-MFG-02 (Option C) deferred. TC-5 (pivot UI) open gap — KNOWN-GAP-002.
 
 **Context — the problem:**
 Odoo standard MRP is output-first: you specify how many units to produce and the BOM back-calculates component consumption. In process manufacturing (soybean extraction), the real-world workflow is input-first: a fixed batch of soybeans enters the press; actual crude oil yield, cake yield, and waste are only known after the run. The BOM ratio (14% oil yield from mass) is a prediction that varies with seed moisture, variety, press efficiency, and operator skill. Without capturing actual per-batch data, the BOM ratio cannot be validated or improved over time.
@@ -541,6 +541,15 @@ The same ACL also sets `perm_unlink=0` for `mrp.group_mrp_user` on `famoil.batch
 any yield record — header or line — in any state. Only Manufacturing Managers (full ACL)
 may delete header records, and only after resetting a confirmed record to draft. This
 prevents accidental or unauthorised erasure of yield history by plant operators.
+
+The implication for the form UI: when an MRP User is editing a draft record's line tree,
+the row-delete trash icon calls `unlink()` and raises an AccessError. MRP Users are expected
+to correct a mistaken line by overwriting it (`write()`), not deleting it. This workflow is
+tested in `test_mrp_user_can_add_lines_to_draft` (MRP User writes to a draft line successfully).
+If a future operational requirement demands that MRP Users delete draft lines, grant
+`perm_unlink=1` for `mrp.group_mrp_user` on `famoil.batch.yield.line` — the ORM-level guard
+in `FamOilBatchYieldLine.unlink()` already prevents deletion of CONFIRMED lines regardless
+of the ACL unlink bit.
 
 **Security note — ORM manager gate for state→draft (DEC-017-T1, resolved):**
 As of round-6 (2026-12-18), the `write()` override on `famoil.batch.yield` enforces

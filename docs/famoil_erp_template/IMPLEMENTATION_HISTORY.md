@@ -552,7 +552,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
     (batch_date × product × yield_pct/actual_qty), menus under Manufacturing → Reporting → Batch Yield
   - `security/ir.model.access.csv`: MRP User (CRUD + line unlink on draft; header unlink blocked); MRP Manager (full)
   - `data/sequences.xml`: YIELD/YYYY/XXXX
-  - `tests/test_famoil_yield_log.py`: 38 unit tests (see below)
+  - `tests/test_famoil_yield_log.py`: 41 unit tests (see below)
 - DEC-017 added to DECISION_LOG.md
 - WP-MFG-01 + WP-MFG-02 added to FAMOIL_ROADMAP.md §13
 - CLAUDE.md: module list updated, active phase updated, addons path corrected (E1 incidental)

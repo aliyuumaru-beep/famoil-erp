@@ -381,6 +381,26 @@ Putaway rules then route each product from `Famoil/Stock` to the correct child l
 
 ---
 
+## KNOWN-GAP-003 — famoil_yield_log: No Audit Trail for Reset-to-Draft
+
+**Type:** Open audit-trail gap — accepted for v1 scope
+**Introduced:** v1.19.0 (WP-MFG-01, 2026-12-17)
+**Governance reference:** G3-C3 (round 8, 2026-12-18)
+
+When a Manufacturing Manager resets a confirmed yield record to draft (via `action_reset_draft()`
+or direct ORM `write({'state': 'draft'})`), no log entry is created. The module does not inherit
+`mail.thread` or use `tracking=True` on the `state` field. An operator could reset, modify, and
+re-confirm a yield record without leaving a traceable audit trail.
+
+**Accepted gap:** `famoil_yield_log` does not inherit `mail.thread` by design — keeping it
+lightweight. The gate (`mrp.group_mrp_manager` required) already limits who can reset, and
+the module depends on `mrp` which provides role-based access control. An untracked manager
+reset is a data-quality risk, not a security exploit.
+
+**Resolution condition:** Add `mail.thread` inheritance and `tracking=True` on `state` when WP-MFG-02
+(Option C wizard) is scoped, or when a compliance requirement demands a full audit trail for
+yield record edits. Track as a DEC-017-S1 revisit item.
+
 ## KNOWN-GAP-002 — famoil_yield_log: Pivot View Not Manually UI-Tested (TC-5)
 
 **Type:** Open test gap — UI validation pending

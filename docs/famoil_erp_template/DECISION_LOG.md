@@ -554,7 +554,31 @@ is offered as a stage option but its yield % should be interpreted as "output un
 input", not a true mass yield. This is a known template limitation; conversion should be added
 when packaging stage is operationalised.
 
+**OCA module check (DEC-017-V1):**
+Before building `famoil_yield_log`, available OCA Manufacturing add-ons were reviewed for
+existing yield/batch-capture functionality. No OCA module in the community catalogue covers
+input-first batch yield logging with per-output-line tracking and confirmation lock-down at
+the level required for FamOil's audit trail. Custom development was therefore justified.
+
+**Spec vs build deviations (DEC-017-V2):**
+The original WP-MFG-01 spec included items revised during implementation:
+1. **Tree columns**: spec mentioned yield % columns in the header tree; the implemented header
+   tree shows `total_output_qty` and `mass_balance_warning`. Per-output yield % sits on the
+   lines tree and pivot — a deliberate UX simplification.
+2. **SoyaBean default on `input_product_id`**: not hard-coded; hardcoding a product ID breaks
+   template portability (see DEC-017-S1 on replicability gap).
+3. **"No new KNOWN_ISSUES"**: KNOWN-GAP-002 (TC-5 pivot not UI-tested) was unavoidable.
+These are minor UX trade-offs; no functional requirement was dropped.
+
+**E1 out-of-scope items acknowledged (DEC-017-V3):**
+Two environment-configuration fixes included in WP-MFG-01 commits under the E1 label:
+1. `scripts/backup_famoil.sh` hardcoded `/Users/mac/` paths → `${HOME}/...` (prerequisite for
+   the pre-install backup mandated by governance rule 5).
+2. `CLAUDE.md` start-command `--addons-path` missing `odoo/addons` (required to run the test suite).
+Both are low-risk, non-functional corrections. Acknowledged here as WP-MFG-01 collateral E1 items.
+
 **Revisit Conditions:**
 - After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.
 - When WP-MFG-02 (Option C wizard) is scoped: use yield log data to set wizard default estimates.
 - If a second raw material (e.g., groundnut) is processed — extend `famoil_yield_log` to support multiple input product configurations.
+- Multi-company template use: add `company_id` + `ir.rule` as a tracked migration (DEC-017-S1 revisit); schedule as WP-MFG-03 or multi-template expansion wave.

@@ -320,3 +320,35 @@ class TestFamOilYieldLog(TransactionCase):
         with self.assertRaises(AccessError,
                                msg="MRP user must not be able to unlink a yield line"):
             line.with_user(self.mrp_user).unlink()
+
+    def test_tc1_three_lines_confirm_then_locked(self):
+        """TC-1 (smoke equivalent): 3 output lines, confirm, then verify full lock."""
+        batch = self._make_batch(lines=[
+            (self.p_oil,   140.0),
+            (self.p_cake,  843.0),
+            (self.p_waste,  17.0),
+        ])
+        self.assertEqual(len(batch.line_ids), 3)
+        batch.action_confirm()
+        self.assertEqual(batch.state, 'confirmed')
+        # Header write blocked
+        with self.assertRaises(UserError,
+                               msg="Confirmed header must reject arbitrary writes"):
+            batch.write({'notes': 'tamper'})
+        # Line write blocked
+        with self.assertRaises(UserError,
+                               msg="Confirmed line write must be blocked"):
+            batch.line_ids[0].write({'actual_qty': 999.0})
+        # Line create blocked
+        with self.assertRaises(UserError,
+                               msg="Adding a line to a confirmed batch must be blocked"):
+            self.env['famoil.batch.yield.line'].create({
+                'yield_id': batch.id,
+                'product_id': self.p_waste.id,
+                'actual_qty': 5.0,
+                'uom_id': self.kg.id,
+            })
+        # Unlink blocked
+        with self.assertRaises(UserError,
+                               msg="Deleting a confirmed batch header must be blocked"):
+            batch.unlink()

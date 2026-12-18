@@ -40,12 +40,12 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 DB_USER="odoo"
 DB_NAME="Famoil"
-ODOO_ROOT="/Users/aliyuumaru/OdooFolder/odoo17"
+ODOO_ROOT="${HOME}/OdooFolder/odoo17"
 FILESTORE="${HOME}/Library/Application Support/Odoo/filestore/${DB_NAME}"
 ODOO_CONF="${ODOO_ROOT}/odoo/odoo.conf"
 CUSTOM_ADDONS="${ODOO_ROOT}/custom_addons"
 BACKUP_BASE="${HOME}/OdooFolder/odoo_backups"
-REPO_ROOT="/Users/aliyuumaru/OdooFolder/odoo17"
+REPO_ROOT="${HOME}/OdooFolder/odoo17"
 COMPRESS="true"
 KEEP_DAYS=7
 AUTO_DELETE="false"   # set to "true" to permanently delete retention candidates

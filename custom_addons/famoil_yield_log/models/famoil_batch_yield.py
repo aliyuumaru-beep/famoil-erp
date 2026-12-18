@@ -55,6 +55,9 @@ class FamOilBatchYield(models.Model):
                 vals['name'] = (
                     self.env['ir.sequence'].next_by_code('famoil.batch.yield') or 'New'
                 )
+            # Records always start as draft; confirmed state requires going through
+            # action_confirm() which enforces the output-lines check.
+            vals['state'] = 'draft'
         return super().create(vals_list)
 
     def _check_lines_before_confirm(self):

@@ -17,32 +17,42 @@ class TestFamOilYieldLog(TransactionCase):
         # Stable UoM reference — works on any Odoo 17 install
         cls.kg = cls.env.ref('uom.product_uom_kgm')
 
-        # Create minimal test products (not dependent on FamOil DB data)
+        # Some Odoo instances have required columns on product_template
+        # (e.g. sale_line_warn, purchase_line_warn) with NOT NULL but no SQL
+        # DEFAULT. Set transient SQL defaults so test products can be created.
+        # PostgreSQL DDL is transactional; this is rolled back with the class.
+        cls.env.cr.execute("""
+            DO $$ BEGIN
+                IF EXISTS (SELECT 1 FROM information_schema.columns
+                           WHERE table_name='product_template'
+                             AND column_name='sale_line_warn'
+                             AND is_nullable='NO'
+                             AND column_default IS NULL)
+                THEN ALTER TABLE product_template
+                     ALTER COLUMN sale_line_warn SET DEFAULT 'no-message'; END IF;
+                IF EXISTS (SELECT 1 FROM information_schema.columns
+                           WHERE table_name='product_template'
+                             AND column_name='purchase_line_warn'
+                             AND is_nullable='NO'
+                             AND column_default IS NULL)
+                THEN ALTER TABLE product_template
+                     ALTER COLUMN purchase_line_warn SET DEFAULT 'no-message'; END IF;
+            END $$
+        """)
+
+        # Create minimal test products (not dependent on FamOil DB data).
+        # SQL defaults patched above ensure required columns like sale_line_warn
+        # do not violate NOT NULL when the ORM's Python default isn't applied.
         Product = cls.env['product.product']
-        cls.p_input = Product.create({
-            'name': 'Test SoyaBean',
-            'type': 'product',
-            'uom_id': cls.kg.id,
-            'uom_po_id': cls.kg.id,
-        })
-        cls.p_oil = Product.create({
-            'name': 'Test Crude Oil',
-            'type': 'product',
-            'uom_id': cls.kg.id,
-            'uom_po_id': cls.kg.id,
-        })
-        cls.p_cake = Product.create({
-            'name': 'Test Soya Cake',
-            'type': 'product',
-            'uom_id': cls.kg.id,
-            'uom_po_id': cls.kg.id,
-        })
-        cls.p_waste = Product.create({
-            'name': 'Test Production Waste',
-            'type': 'consu',
-            'uom_id': cls.kg.id,
-            'uom_po_id': cls.kg.id,
-        })
+
+        def make_product(name, ptype='product'):
+            return Product.create({'name': name, 'type': ptype,
+                                   'uom_id': cls.kg.id, 'uom_po_id': cls.kg.id})
+
+        cls.p_input = make_product('Test SoyaBean')
+        cls.p_oil   = make_product('Test Crude Oil')
+        cls.p_cake  = make_product('Test Soya Cake')
+        cls.p_waste = make_product('Test Production Waste', ptype='consu')
 
         # Group references
         cls.mrp_manager_group = cls.env.ref('mrp.group_mrp_manager')
@@ -236,6 +246,28 @@ class TestFamOilYieldLog(TransactionCase):
         with self.assertRaises(UserError,
                                msg="Re-parenting a line into a confirmed batch must raise UserError"):
             line.write({'yield_id': confirmed_batch.id})
+
+    def test_line_reparent_out_of_confirmed_blocked(self):
+        confirmed_batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        confirmed_batch.action_confirm()
+        draft_batch = self._make_batch(lines=[(self.p_cake, 843.0)])
+        line = confirmed_batch.line_ids[0]
+        with self.assertRaises(UserError,
+                               msg="Re-parenting a line out of a confirmed batch must raise UserError"):
+            line.write({'yield_id': draft_batch.id})
+
+    def test_create_with_confirmed_state_forced_to_draft(self):
+        # create() must force state=draft even if caller passes state='confirmed'
+        batch = self.env['famoil.batch.yield'].create({
+            'batch_date': '2026-12-18',
+            'stage': 'extraction',
+            'input_product_id': self.p_input.id,
+            'input_qty': 100.0,
+            'input_uom_id': self.kg.id,
+            'state': 'confirmed',
+        })
+        self.assertEqual(batch.state, 'draft',
+                         "create() must force state=draft regardless of passed value")
 
     # ── Non-MRP user cannot access yield records (ACL) ───────────────────
 

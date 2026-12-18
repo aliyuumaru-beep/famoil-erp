@@ -487,7 +487,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
     (batch_date × product × yield_pct/actual_qty), menus under Manufacturing → Reporting → Batch Yield
   - `security/ir.model.access.csv`: MRP User (CRUD, no delete); MRP Manager (full)
   - `data/sequences.xml`: YIELD/YYYY/XXXX
-  - `tests/test_famoil_yield_log.py`: 36 unit tests (see below)
+  - `tests/test_famoil_yield_log.py`: 37 unit tests (see below)
 - DEC-017 added to DECISION_LOG.md
 - WP-MFG-01 + WP-MFG-02 added to FAMOIL_ROADMAP.md §13
 - CLAUDE.md: module list updated, active phase updated, addons path corrected
@@ -509,7 +509,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | TC-7 | Reset to draft — `action_reset_draft()` restores state=draft | PASS |
 | TC-extra | Empty-lines confirm attempt → UserError raised correctly | PASS |
 
-**Unit test suite (`tests/test_famoil_yield_log.py` — 36 tests, all PASS):**
+**Unit test suite (`tests/test_famoil_yield_log.py` — 37 tests, all PASS):**
 
 | Test | Covers | Result |
 |---|---|---|
@@ -543,7 +543,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | `test_mrp_user_can_add_lines_to_draft` | MRP User can create + write lines on draft | PASS |
 | `test_mixed_state_write_raises_for_confirmed_records` | write() on confirmed in mixed set → UserError | PASS |
 
-Executed: 2026-12-18 against Famoil DB (89 modules). Result: **36 passed, 0 failed, 0 errors**.
+Executed: 2026-12-18 against Famoil DB (89 modules). Result: **37 passed, 0 failed, 0 errors**.
 Fixtures use transient SQL defaults (DDL is transactional in PostgreSQL — rolled back with the class) to handle `sale_line_warn` / `purchase_line_warn` NOT NULL columns on `product_template` when the `sale`/`purchase` modules are installed.
 
 **Fate of live-DB smoke-test batches (YIELD/2026/0001–0003):**

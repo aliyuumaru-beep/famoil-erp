@@ -487,7 +487,7 @@ stack is ever multi-tenant or multi-operator.
 
 **Date:** 2026-12-17
 
-**Status:** COMPLETE except TC-5 (v1.19.0, 2026-12-18) — WP-MFG-01 (Option B) built, 36 tests PASS. WP-MFG-02 (Option C) deferred. TC-5 (pivot UI) not yet manually UI-tested — KNOWN-GAP-002, sponsor acceptance required at merge.
+**Status:** COMPLETE except TC-5 (v1.19.0, 2026-12-18) — WP-MFG-01 (Option B) built, 37 tests PASS. WP-MFG-02 (Option C) deferred. TC-5 (pivot UI) not yet manually UI-tested — KNOWN-GAP-002, sponsor acceptance required at merge.
 
 **Context — the problem:**
 Odoo standard MRP is output-first: you specify how many units to produce and the BOM back-calculates component consumption. In process manufacturing (soybean extraction), the real-world workflow is input-first: a fixed batch of soybeans enters the press; actual crude oil yield, cake yield, and waste are only known after the run. The BOM ratio (14% oil yield from mass) is a prediction that varies with seed moisture, variety, press efficiency, and operator skill. Without capturing actual per-batch data, the BOM ratio cannot be validated or improved over time.
@@ -525,18 +525,17 @@ a migration to add `company_id`, a default, and an `ir.rule` for record isolatio
 This gap is documented in `docs/MODULE_REGISTRY.md` (famoil_yield_log entry) and in
 KNOWN_ISSUES.md under template limitations.
 
-**Scoping note — `perm_unlink=0` for MRP User on output lines (DEC-017-S2):**
-The ACL `ir.model.access.csv` sets `perm_unlink=0` for `mrp.group_mrp_user` on
-`famoil.batch.yield.line` for all states (draft and confirmed). This is intentional:
-only Manufacturing Managers should permanently delete yield data, regardless of record state.
-MRP Users can create and modify lines on draft records (perm_create=1, perm_write=1) but
-cannot delete them. The editable one2many tree's trash-icon delete calls `unlink()` on the
-child and is also blocked for MRP Users. If an MRP User enters the wrong product, they
-correct it by modifying the existing line rather than deleting it. This design ensures that
-only Manufacturing Managers can permanently remove yield line data — the correction-not-delete
-workflow limits the data-loss surface for plant operators.
+**Scoping note — MRP User unlink on output lines (DEC-017-S2, updated):**
+As of v1.19.0, `ir.model.access.csv` grants `perm_unlink=1` to `mrp.group_mrp_user` on
+`famoil.batch.yield.line`. MRP Users may therefore delete output lines from draft records.
+Confirmed-record protection is enforced at the ORM level in `FamOilBatchYieldLine.unlink()`,
+which raises `UserError` for any line whose parent yield header is in state 'confirmed',
+regardless of the ACL unlink bit. This two-layer approach (ACL allows unlink; ORM blocks
+it on confirmed parents) lets plant operators correct mistakes on draft records without
+escalating to a manager, while still guaranteeing that confirmed yield data cannot be
+silently altered by any user.
 Note: v1 has no `mail.thread` tracking on these models, so there is no automatic change
-history (KNOWN-GAP-003). The control here is preventing deletion, not logging changes.
+history (KNOWN-GAP-003). The control here is state-gated deletion, not logged changes.
 
 **Scoping note — `perm_unlink=0` for MRP User on yield HEADERS (DEC-017-S2a):**
 The same ACL also sets `perm_unlink=0` for `mrp.group_mrp_user` on `famoil.batch.yield`

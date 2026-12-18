@@ -335,20 +335,29 @@ Architecture:
     - product_id (Many2one → product.product, required)
     - actual_qty (Float, required)
     - uom_id (Many2one → uom.uom)
-    - yield_pct (Float, computed: actual_qty / parent.input_qty * 100)
+    - yield_pct (Float, computed: uom-converted actual_qty / parent.input_qty * 100;
+        output UoM is converted to input UoM via uom_id._compute_quantity before dividing)
+    - stage (Selection: extraction/refining/packaging — stored related from header)
+    - batch_date, input_qty (stored related fields for pivot/group-by)
+    - Constraints: actual_qty > 0; uom_id must be in same category as header input_uom_id
 
   Views:
-    - Form: header (date, input, MO link, state, notes), inline line_ids table,
-      computed yield % summary footer
-    - Tree/list: date, input qty, oil yield %, cake yield %, waste %, state
-    - Pivot: batch_date (row), product_id (col), yield_pct (measure) —
-      enables trend view across batches
-    - Action + menu item under Manufacturing > Reporting > Batch Yield Log
+    - Form: header (date, stage, input product/qty/uom, MO link, state, notes),
+      inline line_ids table (product, actual_qty, uom_id, yield_pct), mass-balance alert
+    - Tree/list: reference, batch_date, stage, input_product_id, input_qty,
+      total_output_qty, mass_balance_warning, state
+    - Pivot: batch_date (row), product_id (col), yield_pct (avg, measure) and
+      actual_qty (sum, measure) — enables trend view across batches
+    - Action + menu items under Manufacturing > Reporting > Batch Yield:
+        Batch Yield Log (header tree) + Yield Analysis (line pivot)
 
   Business rules:
-    - confirmed records are read-only (no edit after confirmation)
-    - total output qty warning if sum(line actual_qty) > input_qty * 1.02
+    - confirmed records are read-only (no edit after confirmation); only MRP Manager
+      may reset to draft via action_reset_draft()
+    - total output qty warning if sum(uom-converted line actual_qty) > input_qty * 1.02
       (mass balance sanity check — allows 2% tolerance for measurement error)
+    - MRP User may delete output lines from DRAFT records; ORM guard blocks deletion
+      from CONFIRMED records regardless of ACL (DEC-017-S2)
 
 Deliverables:
   - custom_addons/famoil_yield_log/ (full Odoo module structure)
@@ -357,7 +366,7 @@ Deliverables:
   - IMPLEMENTATION_HISTORY.md milestone entry
   - MODULE_REGISTRY.md updated
   - CLAUDE.md updated (module list + current active phase)
-  - KNOWN_ISSUES.md: no new issues introduced
+  - KNOWN_ISSUES.md updated (KNOWN-GAP-002, KNOWN-GAP-003, KNOWN-GAP-004 added)
 
 Test scenarios (required before gov review):
   TC-1: Create batch record, add 3 output lines, confirm — record locks

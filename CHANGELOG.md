@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## v1.19.1 — 2026-12-18 — TC-5 UAT PASS + pivot correctness + write() edge case (WP-MFG-01)
+
+- **TC-5 PASS (KNOWN-GAP-002 RESOLVED):** Pivot view UAT via JSON-RPC against local Famoil DB —
+  window action (view_mode: pivot,tree), pivot fields (batch_date, stage, product_id, yield_pct,
+  actual_qty), and read_group by stage + batch_date all verified. Post-merge UI test on
+  Hetzner recommended.
+- **yield_pct pivot aggregation fixed:** removed `group_operator='avg'`; default `sum` is correct
+  for within-batch pivot (sum of per-line fractions = total batch yield %). DEC-017-U1 updated.
+- **write() confirm+line-removal edge case fixed:** post-write check catches
+  `write({'state':'confirmed','line_ids':[(5,0,0)]})` leaving no lines. Test added.
+- CHANGELOG E1 note updated; CLAUDE.md module count corrected (12→13); sponsor acceptance recorded.
+
 ## v1.19.0 — 2026-12-18 — Batch Yield Log Module (WP-MFG-01 / DEC-017)
 
 **New custom module: `famoil_yield_log` v17.0.1.0.0 — input-first manufacturing data capture.**
@@ -20,9 +32,9 @@ only inputs are known upfront; actual outputs are weighed after each production 
 - YIELD/YYYY/XXXX sequence via `ir.sequence`
 - ACLs: MRP User (CRUD + line unlink on draft records; header unlink blocked); MRP Manager (full)
 - DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
-- WP-MFG-01 acceptance criteria: TC-1 through TC-4, TC-6, TC-7 verified by 38 automated unit
-  tests (38 PASS, 0 FAIL); TC-5 (pivot/Yield Analysis UI) not yet manually tested —
-  KNOWN-GAP-002, sponsor acceptance recorded in DEC-017 (Aliyu Umaru, 2026-12-18)
+- WP-MFG-01 acceptance criteria: TC-1 through TC-7 all PASS. 38 automated unit tests (38 PASS,
+  0 FAIL) cover TC-1 through TC-4, TC-6, TC-7. TC-5 (pivot UAT) PASS via programmatic
+  JSON-RPC — KNOWN-GAP-002 RESOLVED (see v1.19.1 above)
 - Unit tests cover: TC-2 through TC-4, TC-6, TC-7, line immutability (create/write/unlink),
   access control (manager / non-manager), quantity constraints (positive input/output), UoM
   category mismatch rejection, UoM same-category conversion correctness, mixed-UoM header

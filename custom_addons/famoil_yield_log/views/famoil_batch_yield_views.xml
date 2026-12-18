@@ -192,7 +192,7 @@
         <field name="res_model">famoil.batch.yield.line</field>
         <field name="view_mode">pivot,tree</field>
         <field name="domain">[('yield_id.state', '=', 'confirmed')]</field>
-        <field name="context">{'search_default_group_stage': 1}</field>
+        <field name="context">{}</field>
     </record>
 
     <!-- ─── Menu items ───────────────────────────────────────────────────── -->

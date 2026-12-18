@@ -145,6 +145,7 @@ class FamOilBatchYieldLine(models.Model):
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure')
     yield_pct = fields.Float(
         string='Yield %', compute='_compute_yield_pct', store=True, digits=(5, 2),
+        group_operator='avg',
     )
 
     # Related fields stored for pivot/group-by without joining through yield_id

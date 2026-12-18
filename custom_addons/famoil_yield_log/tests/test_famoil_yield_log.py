@@ -321,6 +321,49 @@ class TestFamOilYieldLog(TransactionCase):
                                msg="MRP user must not be able to unlink a yield line"):
             line.with_user(self.mrp_user).unlink()
 
+    def test_mrp_user_can_confirm_draft_record(self):
+        """MRP User (not just manager) must be able to confirm a draft record."""
+        batch = self.env['famoil.batch.yield'].with_user(self.mrp_user).create({
+            'batch_date': '2026-12-18',
+            'stage': 'extraction',
+            'input_product_id': self.p_input.id,
+            'input_qty': 500.0,
+            'input_uom_id': self.kg.id,
+        })
+        self.env['famoil.batch.yield.line'].with_user(self.mrp_user).create({
+            'yield_id': batch.id,
+            'product_id': self.p_oil.id,
+            'actual_qty': 70.0,
+            'uom_id': self.kg.id,
+        })
+        batch.with_user(self.mrp_user).action_confirm()
+        self.assertEqual(batch.state, 'confirmed',
+                         "MRP User must be able to confirm a draft yield record")
+
+    def test_mrp_user_can_add_lines_to_draft(self):
+        """MRP User must be able to create and modify output lines on a draft record."""
+        batch = self._make_batch()
+        line = self.env['famoil.batch.yield.line'].with_user(self.mrp_user).create({
+            'yield_id': batch.id,
+            'product_id': self.p_oil.id,
+            'actual_qty': 100.0,
+            'uom_id': self.kg.id,
+        })
+        self.assertTrue(line.id, "MRP User must be able to create a line on a draft record")
+        line.with_user(self.mrp_user).write({'actual_qty': 110.0})
+        self.assertAlmostEqual(line.actual_qty, 110.0,
+                               msg="MRP User must be able to update a draft line")
+
+    def test_mixed_state_write_raises_for_confirmed_records(self):
+        """write() on a recordset mixing confirmed + draft must block for confirmed entries."""
+        draft_batch = self._make_batch()
+        confirmed_batch = self._make_batch(lines=[(self.p_oil, 140.0)])
+        confirmed_batch.action_confirm()
+        mixed = draft_batch | confirmed_batch
+        with self.assertRaises(UserError,
+                               msg="write() on a mixed confirmed/draft set must raise"):
+            mixed.write({'notes': 'attempt'})
+
     def test_tc1_three_lines_confirm_then_locked(self):
         """TC-1 (smoke equivalent): 3 output lines, confirm, then verify full lock."""
         batch = self._make_batch(lines=[

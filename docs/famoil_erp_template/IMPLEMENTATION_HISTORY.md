@@ -487,7 +487,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
     (batch_date × product × yield_pct/actual_qty), menus under Manufacturing → Reporting → Batch Yield
   - `security/ir.model.access.csv`: MRP User (CRUD, no delete); MRP Manager (full)
   - `data/sequences.xml`: YIELD/YYYY/XXXX
-  - `tests/test_famoil_yield_log.py`: 26 unit tests (see below)
+  - `tests/test_famoil_yield_log.py`: 29 unit tests (see below)
 - DEC-017 added to DECISION_LOG.md
 - WP-MFG-01 + WP-MFG-02 added to FAMOIL_ROADMAP.md §13
 - CLAUDE.md: module list updated, active phase updated, addons path corrected
@@ -509,7 +509,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | TC-7 | Reset to draft — `action_reset_draft()` restores state=draft | PASS |
 | TC-extra | Empty-lines confirm attempt → UserError raised correctly | PASS |
 
-**Unit test suite (`tests/test_famoil_yield_log.py` — 26 tests, all PASS):**
+**Unit test suite (`tests/test_famoil_yield_log.py` — 29 tests, all PASS):**
 
 | Test | Covers | Result |
 |---|---|---|
@@ -539,8 +539,11 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | `test_non_mrp_user_cannot_create_yield_record` | No MRP group → AccessError on create | PASS |
 | `test_mrp_user_can_create_batch` | MRP User create → succeeds | PASS |
 | `test_tc1_three_lines_confirm_then_locked` | TC-1 e2e: 3 lines → confirm → all locks verified | PASS |
+| `test_mrp_user_can_confirm_draft_record` | MRP User can confirm (not manager-only) | PASS |
+| `test_mrp_user_can_add_lines_to_draft` | MRP User can create + write lines on draft | PASS |
+| `test_mixed_state_write_raises_for_confirmed_records` | write() on confirmed in mixed set → UserError | PASS |
 
-Executed: 2026-12-18 against Famoil DB (89 modules). Result: **26 passed, 0 failed, 0 errors** (0.43s, 952 queries).
+Executed: 2026-12-18 against Famoil DB (89 modules). Result: **29 passed, 0 failed, 0 errors**.
 Fixtures use transient SQL defaults (DDL is transactional in PostgreSQL — rolled back with the class) to handle `sale_line_warn` / `purchase_line_warn` NOT NULL columns on `product_template` when the `sale`/`purchase` modules are installed.
 
 **Fate of live-DB smoke-test batches (YIELD/2026/0001–0003):**

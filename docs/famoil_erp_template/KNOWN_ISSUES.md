@@ -381,6 +381,24 @@ Putaway rules then route each product from `Famoil/Stock` to the correct child l
 
 ---
 
+## KNOWN-GAP-004 — famoil_yield_log: No company_id or ir.rule — Single-Company Only
+
+**Type:** Template limitation — accepted for FamOil v1 scope
+**Introduced:** v1.19.0 (WP-MFG-01, 2026-12-17)
+**Governance reference:** DEC-017-S1; G3-C2 (round 10, 2026-12-18)
+
+Both `famoil.batch.yield` and `famoil.batch.yield.line` have no `company_id` field and no
+`ir.rule`. All yield records are visible to all MRP users across all companies on the database.
+The Famoil DB currently has two companies (FamOil FTZ id=2 and the demo company). Data
+isolation between companies is not enforced.
+
+**Accepted gap:** The module is scoped for FamOil FTZ as a single operating entity.
+Multi-company isolation would require a migration (`company_id` column, default, `ir.rule`).
+
+**Resolution condition:** Add `company_id` + `ir.rule` as part of WP-MFG-03 or the
+multi-template expansion wave (DEC-017-S1 revisit). Until then, this module must not be
+deployed to any multi-company instance where yield data isolation between companies matters.
+
 ## KNOWN-GAP-003 — famoil_yield_log: No Audit Trail for Reset-to-Draft
 
 **Type:** Open audit-trail gap — accepted for v1 scope
@@ -411,7 +429,7 @@ The pivot view on `famoil.batch.yield.line` (`Manufacturing → Reporting → Ba
 
 **Accepted gap:** Pivot view syntax is straightforward and mirrors established Odoo patterns. The functional risk is low — a syntax error would have been caught by XML parse check; a logic error would only affect display grouping. The pivot view will be manually verified during the first full UAT session on the Hetzner dev instance.
 
-**Resolution condition:** Mark RESOLVED after TC-5 is verified in the Odoo UI on the Hetzner dev instance (dev.clarionoil.werit.com.ng or 116.203.50.137) and noted in IMPLEMENTATION_HISTORY.md.
+**Resolution condition:** Mark RESOLVED after TC-5 is verified in the Odoo UI on the local macOS instance (localhost:8069) or the Hetzner live instance (clarionoil.werit.com.ng / 116.203.50.137) and noted in IMPLEMENTATION_HISTORY.md. The pivot test can be run locally — a full Hetzner deployment is not a prerequisite.
 
 ## KNOWN-GAP-001 — Security Scan: Comment-Line Exclusion
 

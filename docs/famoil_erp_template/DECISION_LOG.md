@@ -487,7 +487,7 @@ stack is ever multi-tenant or multi-operator.
 
 **Date:** 2026-12-17
 
-**Status:** SPEC APPROVED — WP-MFG-01 (Option B). WP-MFG-02 (Option C) deferred.
+**Status:** COMPLETE (v1.19.0, 2026-12-18) — WP-MFG-01 (Option B) built, 26 tests PASS. WP-MFG-02 (Option C) deferred. TC-5 (pivot UI) open gap — KNOWN-GAP-002.
 
 **Context — the problem:**
 Odoo standard MRP is output-first: you specify how many units to produce and the BOM back-calculates component consumption. In process manufacturing (soybean extraction), the real-world workflow is input-first: a fixed batch of soybeans enters the press; actual crude oil yield, cake yield, and waste are only known after the run. The BOM ratio (14% oil yield from mass) is a prediction that varies with seed moisture, variety, press efficiency, and operator skill. Without capturing actual per-batch data, the BOM ratio cannot be validated or improved over time.
@@ -534,6 +534,13 @@ cannot delete them. The editable one2many tree's trash-icon delete calls `unlink
 child and is also blocked for MRP Users. If an MRP User enters the wrong product, they
 correct it by modifying the existing line rather than deleting it. This design preserves
 the full audit trail of all data entry activity.
+
+**Scoping note — `perm_unlink=0` for MRP User on yield HEADERS (DEC-017-S2a):**
+The same ACL also sets `perm_unlink=0` for `mrp.group_mrp_user` on `famoil.batch.yield`
+(the header model). This is intentional and extends DEC-017-S2: MRP Users cannot delete
+any yield record — header or line — in any state. Only Manufacturing Managers (full ACL)
+may delete header records, and only after resetting a confirmed record to draft. This
+prevents accidental or unauthorised erasure of yield history by plant operators.
 
 **Security note — ORM manager gate for state→draft (DEC-017-T1, resolved):**
 As of round-6 (2026-12-18), the `write()` override on `famoil.batch.yield` enforces

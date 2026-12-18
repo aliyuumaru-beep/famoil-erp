@@ -249,7 +249,7 @@ Deodorization (id=23)
 
 ## KNOWN ISSUES
 
-> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (15 issues documented — latest: KNOWN-GAP-003)
+> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (16 issues documented — latest: KNOWN-GAP-004)
 
 **Active open issues:**
 - Demo company "My Company (San Francisco)" not archived (warehouse archived; company still active)
@@ -262,6 +262,7 @@ Deodorization (id=23)
 - GitHub ruleset gaps: 0 required reviewers, all merge methods, claude-review not required (G-5/G-6)
 - **KNOWN-GAP-002**: `famoil_yield_log` pivot view (TC-5) not manually UI-tested — verify on dev instance
 - **KNOWN-GAP-003**: `famoil_yield_log` reset-to-draft has no audit trail — accepted for v1; resolve in WP-MFG-02
+- **KNOWN-GAP-004**: `famoil_yield_log` no company_id/ir.rule — single-company only; multi-company migration needed for template reuse
 
 ---
 

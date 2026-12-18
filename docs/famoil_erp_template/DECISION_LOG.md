@@ -597,8 +597,10 @@ The original WP-MFG-01 spec included items revised during implementation:
    lines tree and pivot — a deliberate UX simplification.
 2. **SoyaBean default on `input_product_id`**: not hard-coded; hardcoding a product ID breaks
    template portability (see DEC-017-S1 on replicability gap).
-3. **"No new KNOWN_ISSUES"**: KNOWN-GAP-002 (TC-5 pivot not UI-tested) was unavoidable.
-These are minor UX trade-offs; no functional requirement was dropped.
+3. **Known issues added**: KNOWN-GAP-002 (TC-5 pivot not UI-tested — RESOLVED 2026-12-18),
+   KNOWN-GAP-003 (no reset-to-draft audit trail — deferred to WP-MFG-02), and KNOWN-GAP-004
+   (no company_id/ir.rule — deferred to WP-MFG-03) were added during WP-MFG-01.
+These are minor UX and architecture trade-offs; no functional requirement was dropped.
 
 **E1 out-of-scope items acknowledged (DEC-017-V3):**
 Three environment-configuration items included in WP-MFG-01 commits under the E1 label:

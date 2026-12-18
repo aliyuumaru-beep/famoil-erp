@@ -174,6 +174,32 @@ Never disable a BLOCK (exit 2) hook without explicit operator approval and a DEC
 
 ---
 
+## Pre-Review Enforcement Gate — `scripts/pre_review_check.py`
+
+Added in WP-GOV-01. This is a mandatory manual gate, not a hook — it must be run by the AI session before every `gov review` call (enforced by CLAUDE.md §8 Rule 7).
+
+**Purpose:** Static analysis of the branch before the independent G1/G2/G3 review cycle. Catching issues here avoids expensive re-review rounds.
+
+**Rules it enforces:**
+
+| Rule (CLAUDE.md §8) | Check |
+|---|---|
+| No inline imports inside method bodies (Python code quality) | `check_inline_imports()` |
+| create() overrides need @api.model_create_multi (Odoo ORM correctness) | `check_create_decorator()` |
+| ACL XML ID references exist in local groups.xml (security/data integrity) | `check_acl_xml_ids()` |
+| No hardcoded database ID constants (ISSUE-003 prevention; use runtime name lookup) | `check_no_hardcoded_ids()` |
+| Odoo 16→17 breaking XML patterns in branch-changed files | `check_version_compat()` |
+| No hardcoded passwords/secrets in repo files | `check_no_secrets()` |
+
+**Usage:**
+```bash
+python3 scripts/pre_review_check.py   # exits 0 (clean) or 1 (issues found)
+```
+
+**Known limitations:** See `docs/MODULE_REGISTRY.md` SCR-001 Limitations field (OQ-GOV-04 through OQ-GOV-10).
+
+---
+
 ## How to Test a Hook
 
 Test hooks before relying on them by simulating their inputs:

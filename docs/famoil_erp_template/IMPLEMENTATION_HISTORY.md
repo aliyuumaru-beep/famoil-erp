@@ -1,6 +1,6 @@
 # Implementation History
 # FamOil Software Factory — Historical Timeline
-# Version: 1.0 | Created: 2026-05-28
+# Version: 1.1 | Created: 2026-05-28 | Updated: 2026-11-25
 
 > This document records the historical implementation timeline of the FamOil
 > Software Factory. It is a record of what was done and when — not a roadmap
@@ -11,6 +11,71 @@
 >
 > For the reasoning behind decisions, see:
 > `docs/famoil_erp_template/DECISION_LOG.md`
+
+---
+
+## WP-GOV-01 — Governance Standards Uplift
+
+**Branch:** feat/gov-uplift-erp-agro | **Date:** 2026-11-25
+
+### Motivation
+
+The Software Factory assessment (SPEC-GOV-ENF-001 / Step 2) identified five governance gaps in ERP-AGRO:
+1. No AI-agent operating rules — CLAUDE.md had no §8 specifying native-first, OCA-first, test mandates or approval gates.
+2. No static pre-review checker — no equivalent of FERMA's `make pre-review` gate existed, meaning Odoo 16→17 breaking patterns, inline imports, and secrets could reach G1–G3 reviewers undetected.
+3. No Odoo 17 breaking-changes reference — developers had no canonical doc for the portal_my_home_entry rename, `<t t-field>` AssertionError, and `<list>` migration.
+4. No unit tests for tooling — no automated validation of checker logic.
+5. No hardcoded-ID guard — ISSUE-003 was fixed manually in v17.0.1.1.0 but no automated check prevents recurrence.
+
+### Changes Made
+
+| File | Change |
+|---|---|
+| `CLAUDE.md` | Added §8: 10 AI-agent operating rules (WP-GOV-01) |
+| `docs/ODOO17_BREAKING_CHANGES.md` | New — 6 breaking-pattern catalogue with ERP-AGRO context |
+| `scripts/pre_review_check.py` | New — 6-check static analyser for custom_addons/ |
+| `scripts/tests/test_pre_review_check.py` | New — 19 unittest cases; all pass (all 6 checks covered) |
+| `CHANGELOG.md` | v1.18.0 entry added |
+| `docs/famoil_erp_template/DECISION_LOG.md` | DEC-017 added |
+| `docs/MODULE_REGISTRY.md` | SCR-001 entry for pre_review_check.py |
+| `docs/famoil_erp_template/FAMOIL_ROADMAP.md` | §12 Governance Uplift Work Items added |
+| `docs/architecture/GOVERNANCE_ENGINE.md` | Pre-Review Enforcement Gate section added |
+
+### Validation
+
+- `python3 scripts/pre_review_check.py` → clean (exit 0) on this branch
+- `python3 scripts/tests/test_pre_review_check.py` → 19/19 pass
+- `gov verify` → READY (2026-11-30)
+
+**Two-scenario coverage per check (Rule 8):**
+
+| Check | Violation scenario (fires) | Clean scenario (no issue) |
+|---|---|---|
+| check_inline_imports | `def method(): import os` | `import os` at module level |
+| check_create_decorator | `def create(self, vals):` with no decorator | `@api.model_create_multi` present 1–2 lines above `def create(` |
+| check_acl_xml_ids | CSV row references `group_nonexistent` absent from groups.xml | CSV row references group ID present in local groups.xml |
+| check_no_hardcoded_ids | `CRUDE_OIL_TANK_IDS = {141, 142}` at module scope | Runtime `env['stock.location'].search([('name', 'ilike', '...')])` |
+| check_version_compat (5a) | `portal_my_home_entry` in XML | `portal_docs_entry` in XML |
+| check_version_compat (5b) | `<t t-field="..."/>` | `<span t-field="..."/>` |
+| check_version_compat (5c) | `<tree ...>` → advisory WARNING print (no ISSUES entry) | `<list ...>` |
+| check_no_secrets | `password = 'mysecretpass'` in .py | Same pattern in `.env.example` (excluded) |
+
+### Open Questions
+
+| ID | Question |
+|---|---|
+| OQ-GOV-01 | **RESOLVED 2026-11-25.** XML comment stripping added to `check_version_compat()` via `re.sub(r'<!--.*?-->', '', text, flags=re.DOTALL)`. Test `test_commented_out_tfield_no_false_positive` confirms resolution. |
+| OQ-GOV-02 | §4–§6 of ODOO17_BREAKING_CHANGES.md are manual-check only. Consider automated detection in a future pre_review_check.py extension. OPEN. |
+| OQ-GOV-03 | `check_inline_imports()` `in_method` resets on any def/class boundary (indent heuristic); nested def causes premature reset. Accepted limitation for current simple module code. OPEN. |
+| OQ-GOV-03b | `check_create_decorator()` lookback covers only 2 lines above `def create(` — a decorator more than 2 lines above is missed. Accepted limitation; custom modules have simple decorator usage. OPEN. |
+| OQ-GOV-06 | Line numbers reported by `check_version_compat()` after comment stripping may be off by N if a multi-line comment precedes the violation. Workaround: search file for the pattern. OPEN. |
+| OQ-GOV-04 | `check_acl_xml_ids()` only resolves local groups.xml refs — cross-module refs (base.group_user etc.) will fire false positives. Fix before first WP adding ACL CSV with cross-module group refs. OPEN. |
+| OQ-GOV-05 | `check_no_secrets()` SECRET_PATTERN covers password/admin_passwd only; misses api_key/token/secret/private_key. Fix before any WP adding external API integrations. OPEN. |
+| OQ-GOV-07 | `TestCheckNoSecrets` does not test: (a) skip_dirs exclusion of `odoo/`/`venv/`, (b) `admin_passwd` variant, (c) `.xml`/`.conf`/`.env` file types. Address before any WP changing `check_no_secrets()` or `skip_dirs`. OPEN. |
+| OQ-GOV-08 | `check_version_compat()` check 5c advisory WARNING `print()` path is not asserted in unit tests. Tests confirm it does not add to ISSUES; the print itself is unverified. Accepted limitation for a non-fatal advisory path. OPEN. |
+| OQ-GOV-09 | `HARDCODED_ID_PATTERN` only detects SCREAMING_SNAKE_CASE constants at module scope — mixed-case names and class-body constants evade detection. Accepted for current code base. Revisit if new modules use non-SCREAMING_SNAKE_CASE or place ID constants inside a class body. OPEN. |
+| OQ-GOV-10 | `check_no_secrets()` does not scan `.yml`/`.yaml` files. If a future WP adds inline credentials to workflow YAML, they will not be detected. Accepted for current scope. Address before any WP that adds live credentials to workflow YAML. OPEN. |
+| OQ-GOV-11 | `check_create_decorator()` accepts `@api.model` as a passing pattern (old Odoo 16 style). A `create()` override decorated with `@api.model` only will not be flagged. Address before any WP that adds a custom `create()` override to verify the correct Odoo 17 decorator (`@api.model_create_multi`) is used. OPEN. |
 
 ---
 

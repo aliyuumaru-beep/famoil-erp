@@ -299,7 +299,7 @@ Deodorization (id=23)
 │   │   └── CI_CD_RUNBOOK.md
 │   └── famoil_erp_template/         ← FamOil-specific docs
 ├── csv_templates/                   ← 9 reusable import templates
-├── custom_addons/                   ← 11 installed modules
+├── custom_addons/                   ← 12 installed modules
 ├── docker/                          ← Docker packaging (DEC-014 / SPEC-DOCKER-01)
 │   ├── Dockerfile                   ← Odoo 17 + custom_addons + OCA addons
 │   ├── docker-compose.yml           ← Odoo + PostgreSQL 16 stack

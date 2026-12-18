@@ -594,6 +594,27 @@ Three environment-configuration items included in WP-MFG-01 commits under the E1
 3. `backups/BACKUP_MANIFEST.md` refreshed after the pre-install backup run (famoil_20261217_2005).
 All three are low-risk, non-functional corrections. Acknowledged here as WP-MFG-01 collateral E1 items.
 
+**Data validation constraints (DEC-017-V5):**
+As of v1.19.1 (2026-12-18, round 13), server-side constraints were added:
+- `@api.constrains('input_qty')` on header: raises `ValidationError` if `input_qty <= 0`.
+- `@api.constrains('actual_qty')` on lines: raises `ValidationError` if `actual_qty <= 0`.
+- `@api.constrains('uom_id', 'yield_id')` on lines: raises `ValidationError` if the
+  line's `uom_id` is in a different UoM category from the header's `input_uom_id`. This
+  directly addresses DEC-017-U1 — a packaging-stage line in bottles (units category) while
+  the input is in kg (weight category) is now rejected with a clear error message. Users
+  may leave `uom_id` blank to bypass category validation while still recording the quantity.
+
+**Deployment and rollback (DEC-017-V6):**
+`famoil_yield_log` can be uninstalled from the Famoil DB without data loss to other modules:
+1. Remove/rename the module directory from `custom_addons/famoil_yield_log/`
+2. Run: `python odoo/odoo-bin -d Famoil -r odoo --stop-after-init` with the updated addons path
+   (Odoo will mark the module as "to remove" and uninstall it on the next database update)
+   OR use the Odoo UI: Settings → Apps → Batch Yield Log → Uninstall
+3. All `famoil.batch.yield` and `famoil.batch.yield.line` records will be deleted.
+4. If records must be preserved, dump them first: `SELECT * FROM famoil_batch_yield;`
+5. Rollback to pre-install state: restore from `famoil_20261217_2005` (19MB, recorded in
+   `backups/BACKUP_MANIFEST.md`) using `scripts/restore_famoil.sh`.
+
 **Revisit Conditions:**
 - After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.
 - When WP-MFG-02 (Option C wizard) is scoped: use yield log data to set wizard default estimates.

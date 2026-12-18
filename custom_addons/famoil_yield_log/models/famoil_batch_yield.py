@@ -1,5 +1,5 @@
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class FamOilBatchYield(models.Model):
@@ -59,6 +59,12 @@ class FamOilBatchYield(models.Model):
             # action_confirm() which enforces the output-lines check.
             vals['state'] = 'draft'
         return super().create(vals_list)
+
+    @api.constrains('input_qty')
+    def _check_positive_input_qty(self):
+        for rec in self:
+            if rec.input_qty <= 0:
+                raise ValidationError(_("Input quantity must be greater than zero."))
 
     def _check_lines_before_confirm(self):
         for rec in self:
@@ -160,6 +166,30 @@ class FamOilBatchYieldLine(models.Model):
                 line.yield_pct = line.actual_qty / line.yield_id.input_qty * 100.0
             else:
                 line.yield_pct = 0.0
+
+    @api.constrains('actual_qty')
+    def _check_positive_qty(self):
+        for line in self:
+            if line.actual_qty <= 0:
+                raise ValidationError(_(
+                    "Output quantity must be greater than zero (line: %s).", line.product_id.name
+                ))
+
+    @api.constrains('uom_id', 'yield_id')
+    def _check_uom_category(self):
+        for line in self:
+            if not line.uom_id or not line.yield_id.input_uom_id:
+                continue
+            if line.uom_id.category_id != line.yield_id.input_uom_id.category_id:
+                raise ValidationError(_(
+                    "Output UoM '%(out)s' (%(out_cat)s) is in a different category than the "
+                    "input UoM '%(inp)s' (%(inp_cat)s). Yield %% and mass balance will be "
+                    "numerically incorrect. Use a UoM in the same category, or leave the "
+                    "output UoM blank to record it without mass-balance validation.",
+                    out=line.uom_id.name, out_cat=line.uom_id.category_id.name,
+                    inp=line.yield_id.input_uom_id.name,
+                    inp_cat=line.yield_id.input_uom_id.category_id.name,
+                ))
 
     @api.model_create_multi
     def create(self, vals_list):

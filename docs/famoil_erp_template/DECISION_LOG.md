@@ -631,6 +631,20 @@ As of v1.19.0 (2026-12-18), server-side constraints were added:
 5. Rollback to pre-install state: restore from `famoil_20261217_2005` (19MB, recorded in
    `backups/BACKUP_MANIFEST.md`) using `scripts/restore_famoil.sh`.
 
+**Sponsor acceptance at merge (Aliyu Umaru, 2026-12-18):**
+1. **E1 collateral items (DEC-017-V3) acknowledged and accepted:** `scripts/backup_famoil.sh`
+   path fix (`/Users/mac/` → `${HOME}/`), `CLAUDE.md` addons-path correction, and
+   `backups/BACKUP_MANIFEST.md` refresh are accepted as WP-MFG-01 collateral. Low-risk,
+   non-functional corrections bundled for convenience.
+2. **KNOWN-GAP-002 accepted:** TC-5 (pivot UI test) has not been manually exercised in the
+   browser. Risk accepted at merge. The pivot view will be tested on the live instance before
+   first production use of the Yield Analysis menu. KNOWN-GAP-002 remains open until then.
+3. **KNOWN-GAP-003 accepted for v1:** Reset-to-draft leaves no audit trail (no `mail.thread`
+   tracking). Manager-only gate is in place. Audit trail deferred to WP-MFG-02.
+4. **KNOWN-GAP-004 accepted for v1:** No `company_id` or `ir.rule` — single-company
+   deployment only. Module must not be reused in a multi-company context until WP-MFG-03
+   adds `company_id` and an `ir.rule`.
+
 **Revisit Conditions:**
 - After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.
 - When WP-MFG-02 (Option C wizard) is scoped: use yield log data to set wizard default estimates.

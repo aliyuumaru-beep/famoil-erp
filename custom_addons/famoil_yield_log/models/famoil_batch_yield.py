@@ -100,6 +100,19 @@ class FamOilBatchYield(models.Model):
         if self.input_product_id:
             self.input_uom_id = self.input_product_id.uom_id
 
+    @api.onchange('stage')
+    def _onchange_stage_uom_caution(self):
+        if self.stage == 'packaging':
+            return {'warning': {
+                'title': _('UoM Caution — Packaging Stage'),
+                'message': _(
+                    "The Packaging stage typically converts kg of oil into "
+                    "bottled units (e.g. 25L, 5L). Yield % and mass balance "
+                    "will reflect output units per kg input, not a true mass "
+                    "yield. Interpret these figures accordingly (DEC-017-U1)."
+                ),
+            }}
+
     def action_confirm(self):
         self._check_lines_before_confirm()
         for rec in self:

@@ -543,6 +543,14 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 Executed: 2026-12-18 against Famoil DB (89 modules). Result: **26 passed, 0 failed, 0 errors** (0.43s, 952 queries).
 Fixtures use transient SQL defaults (DDL is transactional in PostgreSQL — rolled back with the class) to handle `sale_line_warn` / `purchase_line_warn` NOT NULL columns on `product_template` when the `sale`/`purchase` modules are installed.
 
+**Fate of live-DB smoke-test batches (YIELD/2026/0001–0003):**
+The three batch records created on the Famoil DB during TC-1 smoke testing (2026-12-17) are
+retained as real development-history data, not deleted. They do NOT count toward the 20-record
+yield baseline required to trigger WP-MFG-02 (DEC-017 revisit condition), as they were entered
+with test quantities and are not representative of actual production runs. When WP-MFG-02 is
+scoped, these records should be reviewed and either archived or excluded from the yield baseline
+calculation. IMPLEMENTATION_HISTORY retains this note to prevent future confusion.
+
 ### Key design decisions
 
 - Per-line `yield_pct` on `famoil.batch.yield.line` replaces header-level

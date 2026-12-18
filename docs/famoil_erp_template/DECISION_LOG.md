@@ -571,11 +571,12 @@ The original WP-MFG-01 spec included items revised during implementation:
 These are minor UX trade-offs; no functional requirement was dropped.
 
 **E1 out-of-scope items acknowledged (DEC-017-V3):**
-Two environment-configuration fixes included in WP-MFG-01 commits under the E1 label:
+Three environment-configuration items included in WP-MFG-01 commits under the E1 label:
 1. `scripts/backup_famoil.sh` hardcoded `/Users/mac/` paths → `${HOME}/...` (prerequisite for
    the pre-install backup mandated by governance rule 5).
 2. `CLAUDE.md` start-command `--addons-path` missing `odoo/addons` (required to run the test suite).
-Both are low-risk, non-functional corrections. Acknowledged here as WP-MFG-01 collateral E1 items.
+3. `backups/BACKUP_MANIFEST.md` refreshed after the pre-install backup run (famoil_20261217_2005).
+All three are low-risk, non-functional corrections. Acknowledged here as WP-MFG-01 collateral E1 items.
 
 **Revisit Conditions:**
 - After 20+ batch records: review yield distribution, update BOM ratios if mean yield has drifted > 5% from current BOM prediction.

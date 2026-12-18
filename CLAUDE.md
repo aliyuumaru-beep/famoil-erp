@@ -1,6 +1,6 @@
 # CLAUDE.md — Software Factory Session Anchor
 # FamOil Industrial ERP Framework
-# Version: 1.8.0 | Last updated: 2026-11-18
+# Version: 1.9.0 | Last updated: 2026-12-18
 
 > This file is read automatically by Claude Code at the start of every session.
 > It is the single source of truth for project state. Keep it current.
@@ -249,7 +249,7 @@ Deodorization (id=23)
 
 ## KNOWN ISSUES
 
-> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (13 issues documented)
+> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (15 issues documented — latest: KNOWN-GAP-003)
 
 **Active open issues:**
 - Demo company "My Company (San Francisco)" not archived (warehouse archived; company still active)
@@ -260,6 +260,8 @@ Deodorization (id=23)
 - 5L Jerrycan, 1L Jerrycan, and Labels have ₦0 cost — RSO 5L/1L prices understated
 - Sahad Oil Traders credit limit — enforced via base.automation (DEC-013 / v1.16.0); hard block only, no manager-override workflow yet
 - GitHub ruleset gaps: 0 required reviewers, all merge methods, claude-review not required (G-5/G-6)
+- **KNOWN-GAP-002**: `famoil_yield_log` pivot view (TC-5) not manually UI-tested — verify on dev instance
+- **KNOWN-GAP-003**: `famoil_yield_log` reset-to-draft has no audit trail — accepted for v1; resolve in WP-MFG-02
 
 ---
 

@@ -20,11 +20,13 @@ only inputs are known upfront; actual outputs are weighed after each production 
 - YIELD/YYYY/XXXX sequence via `ir.sequence`
 - ACLs: MRP User (CRUD + line unlink on draft records; header unlink blocked); MRP Manager (full)
 - DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
-- WP-MFG-01 6/7 smoke tests PASS (TC-5 pivot not yet UI-tested — KNOWN-GAP-002, sponsor
-  acceptance required before merge); test suite: 38 unit tests covering TC-2, TC-3, TC-4,
-  TC-6, TC-7, line immutability (create/write/unlink), access control (manager / non-manager),
-  quantity constraints (positive input/output), UoM category mismatch rejection, UoM
-  same-category conversion correctness, mixed-UoM header totals and mass-balance warning
+- WP-MFG-01 acceptance criteria: TC-1 through TC-4, TC-6, TC-7 verified by 38 automated unit
+  tests (38 PASS, 0 FAIL); TC-5 (pivot/Yield Analysis UI) not yet manually tested —
+  KNOWN-GAP-002, sponsor acceptance recorded in DEC-017 (Aliyu Umaru, 2026-12-18)
+- Unit tests cover: TC-2 through TC-4, TC-6, TC-7, line immutability (create/write/unlink),
+  access control (manager / non-manager), quantity constraints (positive input/output), UoM
+  category mismatch rejection, UoM same-category conversion correctness, mixed-UoM header
+  totals, mass-balance warning, confirm+line-removal edge case
 - Security tightened (round 6): `write()` state→draft path now enforces `mrp.group_mrp_manager`
   at ORM level (closes XMLRPC bypass); `unlink()` on confirmed headers blocked (UserError)
 - Fixed `scripts/backup_famoil.sh` hardcoded `/Users/mac/` paths → `${HOME}/...` for

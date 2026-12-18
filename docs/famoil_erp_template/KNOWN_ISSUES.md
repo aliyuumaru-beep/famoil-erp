@@ -460,7 +460,7 @@ The `.github/workflows/security_scan.yml` excludes lines where the content start
 
 **Severity:** MEDIUM (tool, not runtime)
 **Odoo Version:** N/A — development-time tooling
-**Governance reference:** OQ-GOV-04 — DEC-017, MODULE_REGISTRY.md SCR-001
+**Governance reference:** OQ-GOV-04 — DEC-018, MODULE_REGISTRY.md SCR-001
 
 ### Issue
 `scripts/pre_review_check.py` check 3 (`check_acl_xml_ids`) resolves `groups=` XML ID references only against a local `security/groups.xml` within the same custom module. Any `ir.model.access.csv` row that references a group defined in another module (e.g., `base.group_user`, `sale.group_sale_user`) will generate a false-positive fatal finding, causing `pre_review_check.py` to exit 1 and block `gov review`.
@@ -471,7 +471,7 @@ The checker uses `re.findall(r'id="([^"]+)"', groups_text)` to extract XML IDs o
 ### Impact
 Currently zero — none of the three custom modules (`stock_crude_oil_tank_restriction`, `mrp_component_availability_check`, `stock_landed_cost_po_check`) have a `security/` directory or `ir.model.access.csv` file.
 
-### **MANDATORY GATE: Must be fixed before any WP that adds an `ir.model.access.csv` row referencing a cross-module group.** See MODULE_REGISTRY.md SCR-001 Limitations and DECISION_LOG.md DEC-017.
+### **PARTIALLY RESOLVED 2026-12-18 (WP-MFG-01):** `CROSS_MODULE_PREFIXES` added to `check_acl_xml_ids()` — skips group refs whose module prefix is a known Odoo module (mrp, base, stock, etc.). Remaining gap: a mistyped group name within a known prefix passes silently. See DECISION_LOG.md DEC-018 (OQ-GOV-04 note) and MODULE_REGISTRY.md SCR-001.
 
 ### Prevention
 Add prefix-based skip in `check_acl_xml_ids()`: if the group ref contains a `.` and the prefix is not the current module name, skip the lookup (cross-module ref assumed valid).

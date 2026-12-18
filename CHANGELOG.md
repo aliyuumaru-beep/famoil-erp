@@ -32,7 +32,7 @@ only inputs are known upfront; actual outputs are weighed after each production 
 - YIELD/YYYY/XXXX sequence via `ir.sequence`
 - ACLs: MRP User (CRUD + line unlink on draft records; header unlink blocked); MRP Manager (full)
 - DEC-017 decision log added (Option B now; Option C deferred to WP-MFG-02 after ≥20 records)
-- WP-MFG-01 acceptance criteria: TC-1 through TC-7 all PASS. 38 automated unit tests (38 PASS,
+- WP-MFG-01 acceptance criteria: TC-1 through TC-7 all PASS. 41 automated unit tests (41 PASS,
   0 FAIL) cover TC-1 through TC-4, TC-6, TC-7. TC-5 (pivot UAT) PASS via programmatic
   JSON-RPC — KNOWN-GAP-002 RESOLVED (see v1.19.1 above)
 - Unit tests cover: TC-2 through TC-4, TC-6, TC-7, line immutability (create/write/unlink),

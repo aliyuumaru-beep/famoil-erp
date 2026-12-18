@@ -578,7 +578,7 @@ DEC-017 addressed this by sequencing: (B) a parallel yield data-capture layer fi
 | TC-7 | Reset to draft — `action_reset_draft()` restores state=draft | PASS |
 | TC-extra | Empty-lines confirm attempt → UserError raised correctly | PASS |
 
-**Unit test suite (`tests/test_famoil_yield_log.py` — 38 tests, all PASS):**
+**Unit test suite (`tests/test_famoil_yield_log.py` — 41 tests, all PASS):**
 
 | Test | Covers | Result |
 |---|---|---|

@@ -287,6 +287,35 @@ class TestFamOilYieldLog(TransactionCase):
                 'input_uom_id': self.kg.id,
             })
 
+    def test_non_mrp_user_cannot_read_yield_record(self):
+        batch = self._make_batch(lines=[(self.p_oil, 100.0)])
+        plain_user = self.env['res.users'].create({
+            'name': 'Test Plain Read User',
+            'login': 'test_plain_read_yield@test.local',
+            'groups_id': [(6, 0, [])],
+        })
+        with self.assertRaises(AccessError,
+                               msg="User with no MRP group must not read yield records"):
+            self.env['famoil.batch.yield'].with_user(plain_user).search([('id', '=', batch.id)])
+
+    def test_non_mrp_user_cannot_write_yield_record(self):
+        batch = self._make_batch(lines=[(self.p_oil, 100.0)])
+        plain_user = self.env['res.users'].create({
+            'name': 'Test Plain Write User',
+            'login': 'test_plain_write_yield@test.local',
+            'groups_id': [(6, 0, [])],
+        })
+        with self.assertRaises(AccessError,
+                               msg="User with no MRP group must not write yield records"):
+            batch.with_user(plain_user).write({'notes': 'hack'})
+
+    def test_mrp_manager_cannot_edit_confirmed_record(self):
+        batch = self._make_batch(lines=[(self.p_oil, 100.0)])
+        batch.action_confirm()
+        with self.assertRaises(UserError,
+                               msg="MRP Manager must not edit a confirmed yield record"):
+            batch.with_user(self.mrp_manager).write({'notes': 'manager edit attempt'})
+
     # ── MRP User can create and confirm ──────────────────────────────────
 
     def test_mrp_user_can_create_batch(self):

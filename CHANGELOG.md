@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## v1.19.2 — 2026-12-20 — Docker extra-addons bind mount (DEC-019)
+
+- **fix(docker):** Replace anonymous `/mnt/extra-addons` volume with bind mount
+  `/opt/famoil/custom_addons:/mnt/extra-addons` in `docker/docker-compose.yml`. Resolves
+  `KeyError: 'famoil.batch.yield'` on Hetzner caused by the `odoo:17.0` base-image VOLUME
+  declaration shadowing COPYed addons at runtime (DEC-019).
+- Deployment workflow: rsync module to `/opt/famoil/custom_addons/` → install →
+  `docker compose restart odoo`. No anonymous volume needed.
+
 ## v1.19.1 — 2026-12-18 — TC-5 UAT PASS + pivot correctness + write() edge case (WP-MFG-01)
 
 - **TC-5 PASS (KNOWN-GAP-002 RESOLVED):** Pivot view UAT via JSON-RPC against local Famoil DB —

@@ -712,3 +712,47 @@ here per Rule 5's disclosure requirement.
 - OQ-GOV-11: `check_create_decorator()` checks only 2 lines above `def create(` for a decorator. It accepts `@api.model` as a passing pattern (for the old Odoo 16 `@api.model def create(self, vals)` override style). In Odoo 17, `create()` overrides should use `@api.model_create_multi` with a recordset argument. If a future WP adds a `create()` override decorated with `@api.model` only, the checker will not flag it as a potential Odoo 16→17 porting issue. Address before any WP that adds a custom `create()` override to verify the correct decorator is used. OPEN.
 - OQ-GOV-10: `check_no_secrets()` only scans files with `.py`, `.xml`, `.json`, `.conf`, `.cfg`, `.env` extensions. `.yml`/`.yaml` files (GitHub Actions workflows, Docker Compose, CI configs) and bare dotfiles without an extension (`.env` bare, `.htpasswd`, `.netrc`) are excluded. If a future WP adds inline credentials to a workflow file or bare dotfile, they will not be detected. Accepted for current scope; address before any WP that adds live credentials to workflow YAML or bare dotfiles.
 - OQ-GOV-09: `HARDCODED_ID_PATTERN` (`^[A-Z_]+_ID[S]?\s*=\s*\{?\d`) has two detection gaps: (a) requires ALL-CAPS prefix — a mixed-case constant like `Crude_Oil_Tank_Id = 141` or `crude_oil_tank_id = 141` is not detected; (b) the `^` anchor with `re.MULTILINE` does not match lines with leading whitespace, so a class-level constant (`    TANK_IDS = {141}` inside a model class body) is also not detected. Accepted for current code base (all three custom modules define such constants at module scope with SCREAMING_SNAKE_CASE); revisit if new modules place ID constants inside a class body or use non-uppercase naming.
+
+## DEC-019 — Docker extra-addons bind mount (fix/docker-extra-addons-bind-mount)
+
+**Date:** 2026-12-20
+**Status:** APPROVED — ops hotfix
+**Work package:** N/A (deployment infrastructure fix, post WP-MFG-01 deploy)
+**Sponsor acknowledgement:** Aliyu Umaru — instructed 2026-12-20
+
+### Problem
+
+The base `odoo:17.0` Docker image declares `VOLUME ["/mnt/extra-addons"]`. Any `COPY` to that
+path in a derived image is shadowed at runtime by an anonymous Docker volume created from the
+prior container. Result: custom modules added after initial deployment (e.g. `famoil_yield_log`)
+appear in `ir_module_module` (installed via `--stop-after-init` run with correct code) but the
+Python class is absent at runtime → `KeyError: 'famoil.batch.yield'` on first page load.
+
+### Decision
+
+Replace the anonymous volume with an explicit bind mount in `docker/docker-compose.yml`:
+
+```yaml
+volumes:
+  - /opt/famoil/custom_addons:/mnt/extra-addons
+  - odoo-data:/var/lib/odoo
+```
+
+This makes `/opt/famoil/custom_addons/` on the host the authoritative source of custom addons.
+Deployment workflow: `rsync` new module to `/opt/famoil/custom_addons/`, install with
+`docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init`, restart service.
+
+### Alternatives considered
+
+- `docker cp` into the anonymous volume at deploy time — works but fragile; lost on volume prune
+- Keeping anonymous volume + adding `-u` on every restart — unsafe for production
+
+### Impact
+
+- `docker/docker-compose.yml` — odoo volumes section only
+- No code change; no DB change; no Odoo module version bump
+- Server `/opt/famoil/custom_addons/` is already the rsync target (unchanged)
+
+### Known gaps
+
+None introduced.

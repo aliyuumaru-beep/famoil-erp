@@ -734,13 +734,17 @@ Replace the anonymous volume with an explicit bind mount in `docker/docker-compo
 
 ```yaml
 volumes:
-  - /opt/famoil/custom_addons:/mnt/extra-addons
+  - ${CUSTOM_ADDONS_DIR:-../custom_addons}:/mnt/extra-addons:ro
   - odoo-data:/var/lib/odoo
 ```
 
-This makes `/opt/famoil/custom_addons/` on the host the authoritative source of custom addons.
-Deployment workflow: `rsync` new module to `/opt/famoil/custom_addons/`, install with
-`docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init`, restart service.
+`CUSTOM_ADDONS_DIR` is set in the host `.env` (e.g. `/opt/famoil/custom_addons` on Hetzner).
+Omitting it falls back to `../custom_addons` relative to `docker/` — correct for local dev.
+The `:ro` flag prevents the container from writing back to the host directory.
+
+Deployment workflow: rsync module to host `CUSTOM_ADDONS_DIR`, confirm `o+r` permissions,
+install with `docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init`,
+then `docker compose restart odoo`. Full checklist: IMPLEMENTATION_HISTORY.md DEC-019 section.
 
 ### Alternatives considered
 

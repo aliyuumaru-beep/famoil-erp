@@ -648,3 +648,50 @@ can now be recorded with actual input and output quantities. After ≥20 confirm
 are accumulated, yield trends become visible in the pivot analysis, enabling informed BOM
 ratio updates. This satisfies the data-foundation pre-condition for WP-MFG-02 (Option C
 input-driven MO wizard).
+
+---
+
+## DEC-019 — Docker extra-addons bind mount (2026-12-20)
+
+**Root cause:** The `odoo:17.0` base image declares `VOLUME /mnt/extra-addons`. Docker creates
+an anonymous volume for this path at first container run, shadowing any `COPY` to it in derived
+images. On container recreation (e.g. `docker compose up -d`) the anonymous volume from the
+prior run is reused, so newly added modules (like `famoil_yield_log`) appear in `ir_module_module`
+(installed via a `--stop-after-init` run that used the correct path) but their Python classes are
+absent at runtime → `KeyError: 'famoil.batch.yield'`.
+
+**Fix:** `docker/docker-compose.yml` — replace the anonymous volume with an explicit bind mount:
+```yaml
+- ${CUSTOM_ADDONS_DIR:-../custom_addons}:/mnt/extra-addons:ro
+```
+`CUSTOM_ADDONS_DIR=/opt/famoil/custom_addons` set in Hetzner `.env`. Defaults to
+`../custom_addons` (relative to `docker/`) for local dev — no change needed locally.
+
+**Scenario A (happy path):** `CUSTOM_ADDONS_DIR` set, directory populated via rsync →
+`docker compose up -d --force-recreate odoo` → container mounts host directory → all 13 modules
+visible at `/mnt/extra-addons/` → `famoil_yield_log` loads → no `KeyError`.
+Verified on Hetzner 2026-12-20: `docker exec docker-odoo-1 ls /mnt/extra-addons/famoil_yield_log/`
+returns module files; `ir_module_module` state = `installed`.
+
+**Scenario B (violation path):** `CUSTOM_ADDONS_DIR` not set and directory `../custom_addons`
+is empty or missing → Docker creates or uses an empty directory → Odoo starts with no custom
+modules → views and models from prior installs trigger `KeyError` or `NotFound`. Mitigation:
+pre-deploy checklist (see DEC-019) requires confirming directory is populated before recreate.
+
+**Portability note:** `docker/Dockerfile` COPY of `custom_addons/` to `/mnt/extra-addons/`
+remains in the image but is shadowed by the bind mount in compose deployments. The image layer
+is harmless but effectively dead weight for compose use. CI `docker-build.yml` does a build-only
+dry-run; it does not run the container, so the missing bind source has no impact in CI.
+
+**Rollback procedure:**
+1. Remove the bind-mount line from `docker-compose.yml` (or revert to anonymous volume).
+2. `docker compose up -d --force-recreate odoo`.
+3. The anonymous volume (from the last run before this change) will be reused if not pruned.
+   If pruned, Odoo starts with no custom modules and `docker cp` or rebuild is needed.
+   Recommendation: do not prune volumes before confirming the new deploy works.
+
+**Pre-deploy checklist for future module additions:**
+1. `rsync -az --delete <local_module>/ root@116.203.50.137:/opt/famoil/custom_addons/<module>/`
+2. `docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init`
+3. `docker compose restart odoo`
+4. Verify: `docker exec docker-odoo-1 ls /mnt/extra-addons/<module>/`

@@ -753,6 +753,29 @@ Deployment workflow: `rsync` new module to `/opt/famoil/custom_addons/`, install
 - No code change; no DB change; no Odoo module version bump
 - Server `/opt/famoil/custom_addons/` is already the rsync target (unchanged)
 
+### Portability trade-off (E4 Architecture Deviation — acknowledged)
+
+DEC-014 delivered a self-contained portable Docker image. This change makes the compose file
+depend on `CUSTOM_ADDONS_DIR` being set (or the `../custom_addons` default existing). The
+Dockerfile `COPY custom_addons/ /mnt/extra-addons/` remains and covers the image layer, but it
+is shadowed by the bind mount in compose deployments. CI `docker-build.yml` does a build-only
+dry-run and does not run the container, so CI is unaffected. Local `docker compose up` without
+`CUSTOM_ADDONS_DIR` uses `../custom_addons` (the default), which resolves to the repo's
+`custom_addons/` — same as the COPY, so local dev is equivalent.
+
+### File ownership
+
+The Dockerfile `chown -R odoo:odoo /mnt/extra-addons` applies to the image layer only; a bind
+mount uses the host's ownership. On Hetzner, files are owned by `root` after rsync. The
+container's `odoo` user (uid 101) needs read access. The `:ro` flag prevents any write-back.
+If Odoo fails to read a module, run `chmod -R o+r /opt/famoil/custom_addons/` on the host.
+
+### Rollback
+
+Revert the bind-mount line in `docker-compose.yml` and `docker compose up -d --force-recreate
+odoo`. The prior anonymous volume will be reused if it exists and was not pruned. See
+IMPLEMENTATION_HISTORY.md DEC-019 for the full pre-deploy checklist.
+
 ### Known gaps
 
-None introduced.
+- File ownership on host must be o+r for the odoo user to read (see above). Not enforced by scripts.

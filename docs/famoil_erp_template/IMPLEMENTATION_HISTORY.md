@@ -684,14 +684,19 @@ is harmless but effectively dead weight for compose use. CI `docker-build.yml` d
 dry-run; it does not run the container, so the missing bind source has no impact in CI.
 
 **Rollback procedure:**
-1. Remove the bind-mount line from `docker-compose.yml` (or revert to anonymous volume).
-2. `docker compose up -d --force-recreate odoo`.
-3. The anonymous volume (from the last run before this change) will be reused if not pruned.
-   If pruned, Odoo starts with no custom modules and `docker cp` or rebuild is needed.
-   Recommendation: do not prune volumes before confirming the new deploy works.
+1. Take a backup: `docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_rollback_$(date +%Y%m%d_%H%M).dump`
+2. Revert the bind-mount line in `docker-compose.yml` to remove it (restoring anonymous volume behaviour).
+3. `docker compose up -d --force-recreate odoo`.
+4. Note: Docker may create a new empty anonymous volume rather than reusing the prior one,
+   since the mount spec changed. If Odoo starts with missing modules, restore from the backup
+   or use `docker cp` to repopulate `/mnt/extra-addons/` from the image.
 
 **Pre-deploy checklist for future module additions:**
-1. `rsync -az --delete <local_module>/ root@116.203.50.137:/opt/famoil/custom_addons/<module>/`
-2. `docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init`
-3. `docker compose restart odoo`
-4. Verify: `docker exec docker-odoo-1 ls /mnt/extra-addons/<module>/`
+1. Confirm `CUSTOM_ADDONS_DIR` is set in `.env` on the host.
+2. Confirm host directory exists and contains all 13 modules: `ls $CUSTOM_ADDONS_DIR | wc -l`
+3. Confirm permissions: `stat $CUSTOM_ADDONS_DIR/<module>/__init__.py` — must be readable by all.
+   If not: `chmod -R o+r $CUSTOM_ADDONS_DIR/`
+4. `rsync -az --delete <local_module>/ <host>:$CUSTOM_ADDONS_DIR/<module>/`
+5. `docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init`
+6. `docker compose restart odoo`
+7. Verify: `docker exec <odoo-container> ls /mnt/extra-addons/<module>/`

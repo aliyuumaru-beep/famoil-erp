@@ -36,7 +36,7 @@ python odoo/odoo-bin -d Famoil -r odoo \
 
 **Current phase:** Phase 4 — COMPLETE. All phases 1–4 operational. Restore validation COMPLETE.
 
-**Current active phase:** Dispatch & Logistics Maturity. WP-MFG-01 (Batch Yield Log) COMPLETE pending merge — all 7 TCs PASS, KNOWN-GAP-002 RESOLVED (v1.19.1, 2026-12-18); PR #23 awaiting sponsor merge.
+**Current active phase:** Dispatch & Logistics Maturity. WP-MFG-01 (Batch Yield Log) MERGED (PR #23, 2026-12-18); deployed to Hetzner 2026-12-20 (v1.19.1). Docker bind-mount fix applied (DEC-019, v1.19.2, 2026-12-21) — `CUSTOM_ADDONS_DIR` now required in production `.env`; KNOWN-GAP-002 RESOLVED; ISSUE-015 OPEN (host file permissions).
 
 **Sales workflow progress — COMPLETE (v1.16.0):**
 - [x] Product list prices — RSO 25L ₦127k, RSO 5L ₦33k, Soya Cake ₦500/kg, Crude Soya Oil ₦4,500/kg

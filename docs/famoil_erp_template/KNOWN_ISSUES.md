@@ -475,3 +475,27 @@ Currently zero — none of the three custom modules (`stock_crude_oil_tank_restr
 
 ### Prevention
 Add prefix-based skip in `check_acl_xml_ids()`: if the group ref contains a `.` and the prefix is not the current module name, skip the lookup (cross-module ref assumed valid).
+
+---
+
+## ISSUE-015 — Docker bind-mount host file ownership (DEC-019)
+
+**Status:** OPEN — accepted operational gap
+**Severity:** Low
+**Introduced:** DEC-019 (v1.19.2, 2026-12-21)
+**Component:** `docker/docker-compose.yml`
+
+### Description
+`docker/docker-compose.yml` mounts `${CUSTOM_ADDONS_DIR:-../custom_addons}` as a read-only
+bind mount at `/mnt/extra-addons`. The Dockerfile's `chown -R odoo:odoo /mnt/extra-addons`
+applies to the image layer only; a bind mount uses host file ownership. The container's `odoo`
+user (uid 101) needs at least `o+r` on the mounted files. Rsynced files are typically owned by
+root; if `o+r` is absent, Odoo silently skips unreadable addon directories.
+
+### Mitigation
+Run before any deploy or after rsync: `chmod -R o+r $CUSTOM_ADDONS_DIR/`.
+Included as step 3 in the DEC-019 pre-deploy checklist (IMPLEMENTATION_HISTORY.md).
+
+### Prevention
+Add a preflight check to `scripts/deploy_hetzner.sh` (future work) that asserts all files in
+`CUSTOM_ADDONS_DIR` are world-readable before `docker compose restart`.

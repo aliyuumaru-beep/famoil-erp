@@ -63,6 +63,7 @@ Edit `docker/.env` and set **all required** values before starting the stack (`P
 | `ODOO_ADMIN_PASSWD` | Odoo master password (protects `/web/database/` page) |
 | `ODOO_PORT` | Host port (default 8069; change if already in use) |
 | `POSTGRES_DB` | Database name (default `Famoil`). **If you change this, also update `db_name` in `docker/odoo.conf` and rebuild** (`docker compose build`). |
+| `CUSTOM_ADDONS_DIR` | **Production hosts only.** Absolute path to the `custom_addons/` directory on the host (e.g. `/opt/famoil/custom_addons`). Mounted read-only at `/mnt/extra-addons` inside the container (DEC-019). Omit for local dev — defaults to `../custom_addons` relative to `docker/`. Ensure files are world-readable (`chmod -R o+r $CUSTOM_ADDONS_DIR/`). |
 
 > **Security gate (mandatory before exposing to any network):** `POSTGRES_PASSWORD` and
 > `ODOO_ADMIN_PASSWD` are required at startup — `docker compose up` will fail fast if either

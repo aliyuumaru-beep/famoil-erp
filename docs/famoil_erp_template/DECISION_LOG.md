@@ -435,6 +435,15 @@ stack is ever multi-tenant or multi-operator.
 - When scaling beyond a single Odoo instance — revisit with Kubernetes or Docker Swarm.
 - When moving to Odoo Enterprise — base image changes; addons path may differ.
 
+**Amendment — DEC-019 (2026-12-21, E4 deviation accepted by sponsor Aliyu Umaru):**
+The self-contained-image guarantee is partially superseded for compose deployments. The
+`docker/docker-compose.yml` now uses a bind mount `${CUSTOM_ADDONS_DIR:-../custom_addons}:
+/mnt/extra-addons:ro`; production hosts must set `CUSTOM_ADDONS_DIR` in `.env`. Plain
+`docker run` (non-compose) still uses the image's COPYed addons. The Dockerfile `COPY
+custom_addons/ /mnt/extra-addons/` and `chown` are retained as a fallback for non-compose
+use; in compose deployments they are shadowed by the bind mount (documented as dead weight
+in DEC-019). See DEC-019 for root cause and rollback procedure.
+
 ---
 
 ## DEC-015 — `.gitignore` Layering Guard for `custom_addons/nadf_*`
@@ -716,9 +725,10 @@ here per Rule 5's disclosure requirement.
 ## DEC-019 — Docker extra-addons bind mount (fix/docker-extra-addons-bind-mount)
 
 **Date:** 2026-12-20
-**Status:** APPROVED — ops hotfix
+**Status:** APPROVED — ops hotfix; E4 deviation explicitly accepted by sponsor 2026-12-21
 **Work package:** N/A (deployment infrastructure fix, post WP-MFG-01 deploy)
-**Sponsor acknowledgement:** Aliyu Umaru — instructed 2026-12-20
+**Sponsor acknowledgement:** Aliyu Umaru — instructed deploy 2026-12-20; accepted E4 deviation
+(DEC-014 portability trade-off) 2026-12-21. DEC-014 amended accordingly.
 
 ### Problem
 

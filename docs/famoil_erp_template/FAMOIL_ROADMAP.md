@@ -398,7 +398,7 @@ Test scenarios (required before gov review):
   TC-7: Draft record — editable, can add/remove lines
 
 Status: COMPLETE — all 7 TCs PASS (v1.19.1, 2026-12-18). TC-5 pivot UAT PASS via
-  programmatic JSON-RPC; KNOWN-GAP-002 RESOLVED. PR #23 open, pending merge.
+  programmatic JSON-RPC; KNOWN-GAP-002 RESOLVED. PR #23 MERGED 2026-12-18; deployed Hetzner 2026-12-20.
 
 ---
 

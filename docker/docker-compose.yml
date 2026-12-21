@@ -24,6 +24,7 @@ services:
     ports:
       - "${ODOO_PORT:-8069}:8069"
     volumes:
+      - ${CUSTOM_ADDONS_DIR:-../custom_addons}:/mnt/extra-addons:ro
       - odoo-data:/var/lib/odoo
     environment:
       HOST: db

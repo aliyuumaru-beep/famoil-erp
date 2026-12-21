@@ -436,10 +436,9 @@ against the local Famoil DB (localhost:8069, module version 17.0.1.0.0). Four ch
 | 3. `read_group` by stage returns groups (extraction: yield_pct=197.25%, actual_qty=1482.5 kg; refining: yield_pct=96.43%, actual_qty=135.0 kg) | PASS |
 | 4. 2D `read_group` by batch_date × stage returns correct cells | PASS |
 
-**Note:** Live Hetzner instance (clarionoil.werit.com.ng) does not yet have the module
-installed — module deployment pending PR #23 merge. UAT was run on the local DB where the
-module is installed and verified. Post-merge UI test on live instance is recommended but
-not blocking.
+**Note:** PR #23 merged 2026-12-18. Module deployed to Hetzner 2026-12-20 — container
+shows state=installed v17.0.1.0.0; famoil_batch_yield tables created. KeyError on first
+load resolved by DEC-019 bind mount fix (2026-12-21). Browser pivot test: operator to confirm.
 
 **Resolution condition met:** TC-5 backend fully verified. Sponsor acceptance in DEC-017
 (Aliyu Umaru, 2026-12-18) already on record.
@@ -475,3 +474,93 @@ Currently zero — none of the three custom modules (`stock_crude_oil_tank_restr
 
 ### Prevention
 Add prefix-based skip in `check_acl_xml_ids()`: if the group ref contains a `.` and the prefix is not the current module name, skip the lookup (cross-module ref assumed valid).
+
+---
+
+## ISSUE-015 — Docker bind-mount host file ownership (DEC-019)
+
+**Status:** OPEN — accepted operational gap
+**Severity:** Low
+**Introduced:** DEC-019 (v1.19.2, 2026-12-21)
+**Component:** `docker/docker-compose.yml`
+
+### Description
+`docker/docker-compose.yml` mounts `${CUSTOM_ADDONS_DIR:-../custom_addons}` as a read-only
+bind mount at `/mnt/extra-addons`. The Dockerfile's `chown -R odoo:odoo /mnt/extra-addons`
+applies to the image layer only; a bind mount uses host file ownership. The container's `odoo`
+user (uid 101) needs at least `o+r` on the mounted files. Rsynced files are typically owned by
+root; if `o+r` is absent, Odoo silently skips unreadable addon directories.
+
+### Mitigation
+Run after rsync and before install: `chmod -R o+rX /opt/famoil/custom_addons/<module>/`.
+Included as step 4 in the DEC-019 pre-deploy checklist (IMPLEMENTATION_HISTORY.md).
+
+### Prevention
+Add a preflight check script (future work — does not yet exist) that asserts all files in
+`CUSTOM_ADDONS_DIR` are world-readable before `docker compose restart`. When created, it should
+use `docker compose config` to resolve the actual mount path rather than reading `$CUSTOM_ADDONS_DIR`
+from the shell environment.
+
+---
+
+## KNOWN-GAP-005 — Hetzner TC-5 browser pivot view not operator-confirmed
+
+**Status:** OPEN
+**Severity:** Low
+**Component:** `famoil_yield_log`, Hetzner production, TC-5 (pivot view)
+**Introduced:** 2026-12-21 (DEC-019 branch)
+**Related:** KNOWN-GAP-002 (programmatic UAT PASS 2026-12-18 on local DB)
+
+### Description
+KNOWN-GAP-002 was resolved via JSON-RPC programmatic UAT against the local Famoil DB (TC-5).
+The module is deployed to Hetzner (`state=installed`, `KeyError` resolved by DEC-019). However,
+an operator has not yet opened the Batch Yield Log pivot view in a browser on the live server
+to confirm it renders without error.
+
+### Impact
+No functional risk beyond operator confirmation. The JSON-RPC UAT covers the same code path.
+
+### Mitigation
+Operator opens the Hetzner instance (use `https://clarionoil.werit.com.ng` when DNS+TLS are live;
+until then use the host directly — login should go over TLS; plain-HTTP access is a known security
+gap tracked in KNOWN_ISSUES) → Manufacturing → Reporting → Batch Yield → confirms pivot view
+renders. Record result here and close this gap.
+
+---
+
+## KNOWN-GAP-006 — Post-deploy Hetzner backup not taken after 2026-12-20 install
+
+**Status:** OPEN (tracked item — owner: operator)
+**Severity:** Medium
+**Component:** Hetzner production database backup
+**Introduced:** 2026-12-21 (DEC-019 branch, Rule 10 deviation)
+
+### Description
+The 2026-12-20 Hetzner module install (`-i famoil_yield_log`) ran without a fresh backup
+(last backup: `famoil_pre_yield_log_20261218_2147.dump`, 2026-12-18). This is a Rule 10 deviation
+recorded in IMPLEMENTATION_HISTORY.md DEC-019. A post-install backup has not yet been recorded.
+
+### Action required
+Operator takes a fresh DB + filestore backup on the Hetzner server and records the filename and
+timestamp here. Sponsor acknowledges the Rule 10 deviation at PR merge.
+
+### Closure criteria
+Backup filename and timestamp recorded; sponsor Rule 10 ack noted at merge.
+
+---
+
+## KNOWN-GAP-007 — Production Hetzner running plain HTTP (no TLS)
+
+**Status:** OPEN (security risk — owner: operator/sponsor)
+**Severity:** Medium
+**Component:** Hetzner deployment, `clarionoil.werit.com.ng`
+**Introduced:** 2026-12-21 (DEC-019 branch)
+
+### Description
+DNS and SSL for `clarionoil.werit.com.ng` are still pending per CLAUDE.md. Production Odoo
+logins currently travel over plain HTTP if accessed directly on port 80/8069. This is an E3
+security risk (data in transit).
+
+### Action required
+Operator configures TLS (Let's Encrypt + nginx reverse proxy or caddy) before the domain goes live.
+Until TLS is live, do not share the production URL publicly.

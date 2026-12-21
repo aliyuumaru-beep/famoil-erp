@@ -11,7 +11,7 @@
 This guide covers packaging the FamOil Odoo 17 ERP as a Docker image and migrating it to any Linux/cloud host. The image contains:
 
 - Odoo 17.0 (official base image)
-- 12 custom/third-party addons from `custom_addons/`
+- 13 custom/third-party addons from `custom_addons/`
 - 10 OCA web addons from `docker/oca_addons/`
 
 The database and filestore are **not** inside the image — they live in Docker named volumes and are migrated separately via export/import scripts.
@@ -63,6 +63,7 @@ Edit `docker/.env` and set **all required** values before starting the stack (`P
 | `ODOO_ADMIN_PASSWD` | Odoo master password (protects `/web/database/` page) |
 | `ODOO_PORT` | Host port (default 8069; change if already in use) |
 | `POSTGRES_DB` | Database name (default `Famoil`). **If you change this, also update `db_name` in `docker/odoo.conf` and rebuild** (`docker compose build`). |
+| `CUSTOM_ADDONS_DIR` | **Production hosts only.** Absolute path to the `custom_addons/` directory on the host (e.g. `/opt/famoil/custom_addons`). Mounted read-only at `/mnt/extra-addons` inside the container (DEC-019). Omit for local dev — defaults to `../custom_addons` relative to `docker/`. Ensure files are world-readable (`chmod -R o+rX /opt/famoil/custom_addons/`). |
 
 > **Security gate (mandatory before exposing to any network):** `POSTGRES_PASSWORD` and
 > `ODOO_ADMIN_PASSWD` are required at startup — `docker compose up` will fail fast if either
@@ -252,9 +253,54 @@ Schedule via cron on the host:
 0 2 * * * /path/to/famoil-erp/scripts/export_for_docker.sh >> /var/log/famoil_backup.log 2>&1
 ```
 
-### Rebuilding the image after addon changes
+### Deploying addon changes (compose deployments — DEC-019)
 
-Whenever `custom_addons/` or `docker/oca_addons/` are modified:
+In compose deployments `CUSTOM_ADDONS_DIR` is bind-mounted read-only at `/mnt/extra-addons`,
+so the container always reads from the host directory — **the image's COPYed addons are
+shadowed**. A `docker compose build` does NOT affect what the running container sees.
+
+To deploy a new or updated custom module on a production host.
+
+> **Working directory:** Run all `docker compose` commands from the `docker/` folder on the host,
+> or pass `-f /opt/famoil/docker/docker-compose.yml --env-file /opt/famoil/docker/.env`.
+
+```bash
+# Run all compose commands from the docker/ folder (or pass -f /opt/famoil/docker/docker-compose.yml --env-file /opt/famoil/docker/.env)
+
+# 1. Take a DB backup FIRST before any live change (Rule 10; get operator confirmation)
+docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_<module>_$(date +%Y%m%d_%H%M).dump
+# Filestore backup (get real volume name from running container):
+VOL=$(docker inspect <odoo-container> --format '{{range .Mounts}}{{if eq .Destination "/var/lib/odoo"}}{{.Name}}{{end}}{{end}}')
+TS=$(date +%Y%m%d_%H%M)
+docker run --rm -v "${VOL}:/data" -v /data/famoil/backups:/out alpine   sh -c "tar -czf /out/filestore_${TS}.tar.gz /data &&          tar -tzf /out/filestore_${TS}.tar.gz | grep -q 'filestore/Famoil' && echo filestore_ok"
+
+# 2. Rsync the module (use literal host path; dry-run first)
+rsync -az --delete --dry-run <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/
+# review output, then:
+rsync -az --delete <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/
+
+# 3. Fix permissions on host (dirs need x; files need r)
+ssh <user>@<host> chmod -R o+rX /opt/famoil/custom_addons/<module>/
+
+# 4a. NEW module (first install):
+docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -i <module> --stop-after-init
+
+# 4b. UPDATED module (already installed — apply code/data changes):
+docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -u <module> --stop-after-init
+
+# 5. Restart Odoo (use restart; use up -d --force-recreate only if compose settings changed)
+docker compose -f docker-compose.yml --env-file .env restart odoo
+
+# 6. Verify module loads
+docker exec <odoo-container> ls /mnt/extra-addons/<module>/
+docker exec <db-container> psql -U odoo -d Famoil -c "SELECT name, state FROM ir_module_module WHERE name='<module>';"
+```
+
+> For the full pre-deploy checklist with preflight verification steps, see
+> `docs/famoil_erp_template/IMPLEMENTATION_HISTORY.md` — DEC-019 section.
+
+For OCA addons (`docker/oca_addons/`) the bind mount does not cover `/mnt/oca-addons/`;
+those are still baked into the image. Rebuild and recreate the container to deploy OCA changes:
 
 ```bash
 docker compose -f docker/docker-compose.yml --env-file docker/.env build --no-cache

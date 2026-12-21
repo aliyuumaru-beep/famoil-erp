@@ -648,3 +648,95 @@ can now be recorded with actual input and output quantities. After ≥20 confirm
 are accumulated, yield trends become visible in the pivot analysis, enabling informed BOM
 ratio updates. This satisfies the data-foundation pre-condition for WP-MFG-02 (Option C
 input-driven MO wizard).
+
+---
+
+## DEC-019 — Docker extra-addons bind mount (2026-12-20)
+
+**Root cause:** The `odoo:17.0` base image declares `VOLUME /mnt/extra-addons`. Docker creates
+an anonymous volume for this path at first container run, shadowing any `COPY` to it in derived
+images. On container recreation (e.g. `docker compose up -d`) the anonymous volume from the
+prior run is reused, so newly added modules (like `famoil_yield_log`) appear in `ir_module_module`
+(installed via a `--stop-after-init` run that used the correct path) but their Python classes are
+absent at runtime → `KeyError: 'famoil.batch.yield'`.
+
+**Fix:** `docker/docker-compose.yml` — replace the anonymous volume with an explicit bind mount:
+```yaml
+- ${CUSTOM_ADDONS_DIR:-../custom_addons}:/mnt/extra-addons:ro
+```
+`CUSTOM_ADDONS_DIR=/opt/famoil/custom_addons` set in Hetzner `.env`. Defaults to
+`../custom_addons` (relative to `docker/`) for local dev — no change needed locally.
+
+**Scenario A (happy path):** `CUSTOM_ADDONS_DIR=/opt/famoil/custom_addons` set in host
+`.env`, directory populated via rsync → container recreated with bind mount → custom_addons
+directory bind-mounted at `/mnt/extra-addons/` → `famoil_yield_log` Python class loads → no `KeyError`.
+Verified on Hetzner 2026-12-20 (session): `docker exec docker-odoo-1 ls /mnt/extra-addons/famoil_yield_log/`
+returned module files (`__init__.py`, `models`, `views`, etc.); `ir_module_module` state =
+`installed`, `latest_version` = `17.0.1.0.0`; `/web/health` = `{"status": "pass"}`;
+container status `Up (healthy)`. Browser pivot test: operator to confirm (KNOWN-GAP-005 tracker).
+
+**Scenario B (violation path):** `CUSTOM_ADDONS_DIR` not set and directory `../custom_addons`
+is empty or missing → Docker creates or uses an empty directory → Odoo starts with no custom
+modules → views and models from prior installs trigger `KeyError` or `NotFound`. Mitigation:
+pre-deploy checklist (step 2) requires confirming directory is populated and readable before
+any container recreate. Scenario B has NOT been exercised on a drill stack — it is accepted as
+a known operational risk (documented in ISSUE-015) with the preflight checklist as the control.
+
+**2026-12-20 Hetzner deploy backup record (Rule 10 — DEVIATION):** The module `-i` install
+ran on 2026-12-20. The last backup was `famoil_pre_yield_log_20261218_2147.dump` taken 2026-12-18
+(48 hours before install, not within the 6-hour window Rule 10 requires for live DB mutations).
+**Rule 10 Deviation recorded:** No fresh backup was taken immediately before the 2026-12-20
+`-i famoil_yield_log` command. Post-hoc mitigation: a fresh backup should be taken now. The
+2026-12-18 dump is the nearest recovery point. Future deploys must follow the checklist.
+
+**Portability note:** `docker/Dockerfile` COPY of `custom_addons/` to `/mnt/extra-addons/`
+remains in the image but is shadowed by the bind mount in compose deployments. The image layer
+is harmless but effectively dead weight for compose use. CI `docker-build.yml` does a build-only
+dry-run; it does not run the container, so the missing bind source has no impact in CI.
+
+**Rollback procedure:**
+1. Take a DB backup first: `docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_rollback_$(date +%Y%m%d_%H%M).dump`
+2. Revert the bind-mount line in `docker-compose.yml` to remove it (restoring anonymous volume behaviour).
+3. `docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --force-recreate --renew-anon-volumes --no-deps odoo`
+4. Note: when the mount spec changes, Docker creates a NEW anonymous volume filled from the
+   image's own `/mnt/extra-addons` layer (the Dockerfile COPY). The image contains all modules
+   that were in `custom_addons/` at the last `docker compose build`. Modules added via rsync
+   after the last build will be absent — recover them with `docker cp` or rebuild the image.
+
+**Pre-deploy checklist for future module additions:**
+> See also: `docs/deployment/DOCKER_MIGRATION.md` — "Deploying addon changes" section
+> (the DOCKER_MIGRATION runbook is the authoritative copy; this checklist adds detail for context).
+1. Take a DB backup before any `-i`/`-u` step (Rule 10):
+   ```bash
+   docker exec <db-container> pg_dump -U odoo -F c -d Famoil      > /data/famoil/backups/pre_<module>_$(date +%Y%m%d_%H%M).dump
+   # Filestore backup (get real volume name from running container):
+   VOL=$(docker inspect docker-odoo-1      --format '{{range .Mounts}}{{if eq .Destination "/var/lib/odoo"}}{{.Name}}{{end}}{{end}}')
+   TS=$(date +%Y%m%d_%H%M)
+   docker run --rm -v "${VOL}:/data" -v /data/famoil/backups:/out alpine      sh -c "tar -czf /out/filestore_${TS}.tar.gz /data &&             tar -tzf /out/filestore_${TS}.tar.gz | grep -q 'filestore/Famoil' && echo filestore_ok"
+   ```
+   Confirm sponsor approval for the live-DB install step.
+2. Confirm the mount source the running container sees (use `docker inspect`, not the shell
+   environment, to get the actual value Docker resolved):
+   ```bash
+   ADDONS=$(docker inspect docker-odoo-1 --format      '{{range .Mounts}}{{if eq .Destination "/mnt/extra-addons"}}{{.Source}}{{end}}{{end}}')
+   echo "Mount source: $ADDONS"
+   ls "$ADDONS" | wc -l  # must show ≥1 module
+   # If container is not running yet, use compose config (run from docker/ folder):
+   # cd /opt/famoil/docker
+   # docker compose --env-file .env config --format json    #   | python3 -c "import json,sys; c=json.load(sys.stdin);    #     mounts=[v for v in c['services']['odoo']['volumes'] if v.get('target')=='/mnt/extra-addons'];    #     print(mounts[0]['source'] if mounts else 'NOT_FOUND')"
+   ```
+3. Rsync the module (use literal host path, not variable, to avoid expansion bugs):
+   `rsync -az --delete --dry-run <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/`
+   Review dry-run output, then remove `--dry-run` to apply.
+4. Confirm permissions (dirs need `x`; files need `r`):
+   `ssh <user>@<host> chmod -R o+rX /opt/famoil/custom_addons/<module>/`
+5a. NEW module (first install):
+   `docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -i <module> --stop-after-init`
+5b. UPDATED module (already installed — apply changes):
+   `docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -u <module> --stop-after-init`
+6. Restart Odoo (`restart` for a code-only change; `up -d --force-recreate` if compose settings also changed):
+   `docker compose -f docker-compose.yml --env-file .env restart odoo`
+7. Verify module loads — check directory and DB state:
+   `docker exec <odoo-container> ls /mnt/extra-addons/<module>/`
+   `docker exec <db-container> psql -U odoo -d Famoil -c "SELECT name, state FROM ir_module_module WHERE name='<module>';"`
+   Check Odoo logs for `KeyError` or `ImportError`; resolve before confirming done.

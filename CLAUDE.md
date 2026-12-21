@@ -1,6 +1,6 @@
 # CLAUDE.md — Software Factory Session Anchor
 # FamOil Industrial ERP Framework
-# Version: 1.9.0 | Last updated: 2026-12-18
+# Version: 1.10.0 | Last updated: 2026-12-21
 
 > This file is read automatically by Claude Code at the start of every session.
 > It is the single source of truth for project state. Keep it current.
@@ -36,7 +36,7 @@ python odoo/odoo-bin -d Famoil -r odoo \
 
 **Current phase:** Phase 4 — COMPLETE. All phases 1–4 operational. Restore validation COMPLETE.
 
-**Current active phase:** Dispatch & Logistics Maturity. WP-MFG-01 (Batch Yield Log) COMPLETE pending merge — all 7 TCs PASS, KNOWN-GAP-002 RESOLVED (v1.19.1, 2026-12-18); PR #23 awaiting sponsor merge.
+**Current active phase:** Dispatch & Logistics Maturity. WP-MFG-01 (Batch Yield Log) MERGED (PR #23, 2026-12-18); deployed to Hetzner 2026-12-20 (v1.19.1). Docker bind-mount fix applied (DEC-019, v1.19.2, 2026-12-21) — `CUSTOM_ADDONS_DIR` required in production `.env` (defaults to `../custom_addons` for local dev); KNOWN-GAP-002 RESOLVED; ISSUE-015 OPEN (host file permissions).
 
 **Sales workflow progress — COMPLETE (v1.16.0):**
 - [x] Product list prices — RSO 25L ₦127k, RSO 5L ₦33k, Soya Cake ₦500/kg, Crude Soya Oil ₦4,500/kg
@@ -252,7 +252,7 @@ Deodorization (id=23)
 
 ## KNOWN ISSUES
 
-> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (16 issues documented — latest: KNOWN-GAP-004)
+> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (22 issues documented — latest: KNOWN-GAP-007)
 
 **Active open issues:**
 - Demo company "My Company (San Francisco)" not archived (warehouse archived; company still active)
@@ -263,9 +263,13 @@ Deodorization (id=23)
 - 5L Jerrycan, 1L Jerrycan, and Labels have ₦0 cost — RSO 5L/1L prices understated
 - Sahad Oil Traders credit limit — enforced via base.automation (DEC-013 / v1.16.0); hard block only, no manager-override workflow yet
 - GitHub ruleset gaps: 0 required reviewers, all merge methods, claude-review not required (G-5/G-6)
-- **KNOWN-GAP-002**: `famoil_yield_log` pivot view (TC-5) — RESOLVED 2026-12-18 (programmatic UAT PASS on local DB; post-merge UI test on Hetzner recommended)
+- **KNOWN-GAP-002**: `famoil_yield_log` pivot view (TC-5) — programmatic UAT PASS 2026-12-18 on local DB; deployed Hetzner 2026-12-20; browser confirmation pending (see KNOWN-GAP-005)
+- **KNOWN-GAP-005**: Hetzner TC-5 browser pivot test — operator confirmation pending (OPEN; low severity)
+- **KNOWN-GAP-006**: Post-deploy backup not taken after 2026-12-20 Hetzner install — Rule 10 deviation; operator action required (OPEN; medium)
+- **KNOWN-GAP-007**: Hetzner plain-HTTP (no TLS) — DNS+SSL pending; E3 security risk (OPEN; medium)
 - **KNOWN-GAP-003**: `famoil_yield_log` reset-to-draft has no audit trail — accepted for v1; resolve in WP-MFG-02
 - **KNOWN-GAP-004**: `famoil_yield_log` no company_id/ir.rule — single-company only; multi-company migration needed for template reuse
+- **ISSUE-015**: Docker bind-mount host file permissions — rsynced files need `chmod -R o+rX`; not enforced by scripts (DEC-019 / v1.19.2)
 
 ---
 

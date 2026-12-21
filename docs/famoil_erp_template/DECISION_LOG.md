@@ -435,6 +435,15 @@ stack is ever multi-tenant or multi-operator.
 - When scaling beyond a single Odoo instance — revisit with Kubernetes or Docker Swarm.
 - When moving to Odoo Enterprise — base image changes; addons path may differ.
 
+**Amendment — DEC-019 (2026-12-21, E4 deviation accepted by sponsor Aliyu Umaru):**
+The self-contained-image guarantee is partially superseded for compose deployments. The
+`docker/docker-compose.yml` now uses a bind mount `${CUSTOM_ADDONS_DIR:-../custom_addons}:
+/mnt/extra-addons:ro`; production hosts must set `CUSTOM_ADDONS_DIR` in `.env`. Plain
+`docker run` (non-compose) still uses the image's COPYed addons. The Dockerfile `COPY
+custom_addons/ /mnt/extra-addons/` and `chown` are retained as a fallback for non-compose
+use; in compose deployments they are shadowed by the bind mount (documented as dead weight
+in DEC-019). See DEC-019 for root cause and rollback procedure.
+
 ---
 
 ## DEC-015 — `.gitignore` Layering Guard for `custom_addons/nadf_*`
@@ -487,7 +496,7 @@ stack is ever multi-tenant or multi-operator.
 
 **Date:** 2026-12-17
 
-**Status:** COMPLETE pending merge (v1.19.1, 2026-12-18) — WP-MFG-01 (Option B) built, 41 tests PASS. TC-5 (pivot UAT) PASS — programmatic UAT via JSON-RPC against local Famoil DB, 2026-12-18. KNOWN-GAP-002 RESOLVED. WP-MFG-02 (Option C) deferred.
+**Status:** COMPLETE — MERGED PR #23 2026-12-18; deployed Hetzner 2026-12-20 (DEC-019 bind-mount fix 2026-12-21) — WP-MFG-01 (Option B) built, 41 tests PASS. TC-5 (pivot UAT) PASS — programmatic UAT via JSON-RPC against local Famoil DB, 2026-12-18. KNOWN-GAP-002 RESOLVED. WP-MFG-02 (Option C) deferred.
 
 **Context — the problem:**
 Odoo standard MRP is output-first: you specify how many units to produce and the BOM back-calculates component consumption. In process manufacturing (soybean extraction), the real-world workflow is input-first: a fixed batch of soybeans enters the press; actual crude oil yield, cake yield, and waste are only known after the run. The BOM ratio (14% oil yield from mass) is a prediction that varies with seed moisture, variety, press efficiency, and operator skill. Without capturing actual per-batch data, the BOM ratio cannot be validated or improved over time.
@@ -712,3 +721,100 @@ here per Rule 5's disclosure requirement.
 - OQ-GOV-11: `check_create_decorator()` checks only 2 lines above `def create(` for a decorator. It accepts `@api.model` as a passing pattern (for the old Odoo 16 `@api.model def create(self, vals)` override style). In Odoo 17, `create()` overrides should use `@api.model_create_multi` with a recordset argument. If a future WP adds a `create()` override decorated with `@api.model` only, the checker will not flag it as a potential Odoo 16→17 porting issue. Address before any WP that adds a custom `create()` override to verify the correct decorator is used. OPEN.
 - OQ-GOV-10: `check_no_secrets()` only scans files with `.py`, `.xml`, `.json`, `.conf`, `.cfg`, `.env` extensions. `.yml`/`.yaml` files (GitHub Actions workflows, Docker Compose, CI configs) and bare dotfiles without an extension (`.env` bare, `.htpasswd`, `.netrc`) are excluded. If a future WP adds inline credentials to a workflow file or bare dotfile, they will not be detected. Accepted for current scope; address before any WP that adds live credentials to workflow YAML or bare dotfiles.
 - OQ-GOV-09: `HARDCODED_ID_PATTERN` (`^[A-Z_]+_ID[S]?\s*=\s*\{?\d`) has two detection gaps: (a) requires ALL-CAPS prefix — a mixed-case constant like `Crude_Oil_Tank_Id = 141` or `crude_oil_tank_id = 141` is not detected; (b) the `^` anchor with `re.MULTILINE` does not match lines with leading whitespace, so a class-level constant (`    TANK_IDS = {141}` inside a model class body) is also not detected. Accepted for current code base (all three custom modules define such constants at module scope with SCREAMING_SNAKE_CASE); revisit if new modules place ID constants inside a class body or use non-uppercase naming.
+
+## DEC-019 — Docker extra-addons bind mount (fix/docker-extra-addons-bind-mount)
+
+**Date:** 2026-12-20
+**Status:** APPROVED — ops hotfix; E4 deviation explicitly accepted by sponsor 2026-12-21
+**Work package:** N/A (deployment infrastructure fix, post WP-MFG-01 deploy)
+**Sponsor acknowledgement:** Aliyu Umaru — instructed deploy 2026-12-20; accepted E4 deviation
+(DEC-014 portability trade-off) 2026-12-21. DEC-014 amended accordingly.
+
+### Problem
+
+The base `odoo:17.0` Docker image declares `VOLUME ["/mnt/extra-addons"]`. Any `COPY` to that
+path in a derived image is shadowed at runtime by an anonymous Docker volume created from the
+prior container. Result: custom modules added after initial deployment (e.g. `famoil_yield_log`)
+appear in `ir_module_module` (installed via `--stop-after-init` run with correct code) but the
+Python class is absent at runtime → `KeyError: 'famoil.batch.yield'` on first page load.
+
+### Decision
+
+Replace the anonymous volume with an explicit bind mount in `docker/docker-compose.yml`:
+
+```yaml
+volumes:
+  - ${CUSTOM_ADDONS_DIR:-../custom_addons}:/mnt/extra-addons:ro
+  - odoo-data:/var/lib/odoo
+```
+
+`CUSTOM_ADDONS_DIR` is set in the host `.env` (e.g. `/opt/famoil/custom_addons` on Hetzner).
+Omitting it falls back to `../custom_addons` relative to `docker/` — correct for local dev.
+The `:ro` flag prevents the container from writing back to the host directory.
+
+Deployment workflow: rsync module to host `CUSTOM_ADDONS_DIR`, confirm `o+rX` permissions,
+install with `docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init`,
+then `docker compose restart odoo`. Full checklist: IMPLEMENTATION_HISTORY.md DEC-019 section.
+
+**Rule 10 Deviation (2026-12-20):** The initial Hetzner module install (`-i famoil_yield_log`)
+ran against the live DB on 2026-12-20 without a fresh backup (last backup 2026-12-18).
+Recorded as a deviation in IMPLEMENTATION_HISTORY.md. Operator acknowledgement required at merge.
+
+### Alternatives considered
+
+- `docker cp` into the anonymous volume at deploy time — works but fragile; lost on volume prune
+- Keeping anonymous volume + adding `-u` on every restart — unsafe for production
+- **Copy addons to a non-declared-VOLUME path** (e.g. `/mnt/famoil-addons`) and update
+  `addons_path` in `docker/odoo.conf` — this would have kept DEC-014's self-contained image
+  with no E4 deviation and no ISSUE-015. Rejected in favour of the bind-mount because (a) the
+  `/opt/famoil/custom_addons/` rsync target was already in place, (b) a rebuild-per-deploy cycle
+  was considered heavier for the current deploy cadence, and (c) the sponsor accepted the E4
+  deviation (2026-12-21). A follow-up work item (SPEC-MFG-xx or DEC-020) may revisit this to
+  close ISSUE-015 and restore DEC-014 portability.
+- **`docker compose build` + `up -d --renew-anon-volumes`** — rebuilds the image with the latest
+  `custom_addons/` COPY layer, then recreates the container forcing Docker to create a fresh
+  anonymous volume from the new image layer. This would have preserved the DEC-014 self-contained
+  image with no bind-mount dependency, no E4 deviation, and no ISSUE-015. Rejected because (a)
+  `custom_addons/` evolves faster than OCA addons, making rebuild-per-module-change costly, and
+  (b) the rsync-to-host pattern was already operational. This option is noted here for the sponsor:
+  it is a viable recovery path to restore DEC-014 portability and close ISSUE-015 in a future DEC.
+
+### Impact
+
+- `docker/docker-compose.yml` — odoo volumes section only
+- No code change; no DB change; no Odoo module version bump
+- Server `/opt/famoil/custom_addons/` is already the rsync target (unchanged)
+
+### Portability trade-off (E4 Architecture Deviation — acknowledged)
+
+DEC-014 delivered a self-contained portable Docker image. This change makes the compose file
+depend on `CUSTOM_ADDONS_DIR` being set (or the `../custom_addons` default existing). The
+Dockerfile `COPY custom_addons/ /mnt/extra-addons/` remains and covers the image layer, but it
+is shadowed by the bind mount in compose deployments. CI `docker-build.yml` does a build-only
+dry-run and does not run the container, so CI is unaffected. Local `docker compose up` without
+`CUSTOM_ADDONS_DIR` uses `../custom_addons` (the default), which resolves to the repo's
+`custom_addons/` — same as the COPY, so local dev is equivalent.
+
+### File ownership
+
+The Dockerfile `chown -R odoo:odoo /mnt/extra-addons` applies to the image layer only; a bind
+mount uses the host's ownership. On Hetzner, files are owned by `root` after rsync. The
+container's `odoo` user (uid 101) needs read access. The `:ro` flag prevents any write-back.
+If Odoo fails to read a module, run `chmod -R o+rX /opt/famoil/custom_addons/` on the host.
+
+### Rollback
+
+Take a DB backup first (Rule 10), then revert the bind-mount line in `docker-compose.yml`
+and run:
+```bash
+docker compose -f docker/docker-compose.yml --env-file docker/.env up -d \
+  --force-recreate --renew-anon-volumes --no-deps odoo
+```
+Note: when the mount spec changes, Docker creates a NEW anonymous volume filled from the
+image layer (Dockerfile COPY). The old anonymous volume is NOT reused. Any rsync-only modules
+not baked into the image will be absent — recover with `docker cp` or rebuild. See
+IMPLEMENTATION_HISTORY.md DEC-019 for the full pre-deploy checklist.
+
+### Known gaps
+
+- File ownership on host must be o+rX for the odoo user to read (see above). Not enforced by scripts.

@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## v1.19.2 — 2026-12-21 — Docker extra-addons bind mount (DEC-019)
+
+- **fix(docker):** Replace anonymous `/mnt/extra-addons` volume with parameterised read-only
+  bind mount `${CUSTOM_ADDONS_DIR:-../custom_addons}:/mnt/extra-addons:ro` in
+  `docker/docker-compose.yml`. Resolves `KeyError: 'famoil.batch.yield'` on Hetzner caused by
+  the `odoo:17.0` base-image VOLUME declaration shadowing COPYed addons at runtime (DEC-019).
+- `docker/.env.example`: document `CUSTOM_ADDONS_DIR` with Hetzner example value.
+- Deployment workflow: set `CUSTOM_ADDONS_DIR` in host `.env`, rsync module to that path →
+  `docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init` →
+  `docker compose restart odoo`. No anonymous volume needed. Portable: local dev uses default.
+- Rule 10 Deviation recorded: 2026-12-20 Hetzner module install ran without a fresh backup
+  (last backup 2026-12-18); recorded in IMPLEMENTATION_HISTORY.md DEC-019 section.
+- KNOWN-GAP-005 opened: browser pivot test on Hetzner (TC-5 UI) — module state=installed,
+  `KeyError` resolved; operator confirmation of page load still pending.
+
 ## v1.19.1 — 2026-12-18 — TC-5 UAT PASS + pivot correctness + write() edge case (WP-MFG-01)
 
 - **TC-5 PASS (KNOWN-GAP-002 RESOLVED):** Pivot view UAT via JSON-RPC against local Famoil DB —

@@ -678,7 +678,14 @@ container status `Up (healthy)`. Browser pivot test: operator to confirm (KNOWN-
 **Scenario B (violation path):** `CUSTOM_ADDONS_DIR` not set and directory `../custom_addons`
 is empty or missing → Docker creates or uses an empty directory → Odoo starts with no custom
 modules → views and models from prior installs trigger `KeyError` or `NotFound`. Mitigation:
-pre-deploy checklist (see DEC-019) requires confirming directory is populated before recreate.
+pre-deploy checklist (step 2) requires confirming directory is populated and readable before
+any container recreate. Scenario B has NOT been exercised on a drill stack — it is accepted as
+a known operational risk (documented in ISSUE-015) with the preflight checklist as the control.
+
+**2026-12-20 Hetzner deploy backup record (Rule 10):** Pre-deploy backup taken on 2026-12-18:
+`famoil_pre_yield_log_20261218_2147.dump` (5.5MB, `/data/famoil/backups/`). No new backup was
+taken before the 2026-12-20 `--force-recreate` (compose-only change — no DB mutations). The
+2026-12-18 dump is the nearest recovery point for that deploy.
 
 **Portability note:** `docker/Dockerfile` COPY of `custom_addons/` to `/mnt/extra-addons/`
 remains in the image but is shadowed by the bind mount in compose deployments. The image layer
@@ -706,10 +713,13 @@ dry-run; it does not run the container, so the missing bind source has no impact
    Review dry-run output, then remove `--dry-run` to apply.
 4. Confirm permissions (dirs need `x`; files need `r`):
    `ssh <user>@<host> chmod -R o+rX /opt/famoil/custom_addons/<module>/`
-5. Install the module (run from `docker/` on the host):
+5a. NEW module (first install):
    `docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -i <module> --stop-after-init`
-6. Restart Odoo (use `up -d` not `restart` to pick up any compose changes):
-   `docker compose -f docker-compose.yml --env-file .env up -d odoo`
-7. Verify module loads — check Python registry and view:
+5b. UPDATED module (already installed — apply changes):
+   `docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -u <module> --stop-after-init`
+6. Restart Odoo (`restart` for a code-only change; `up -d --force-recreate` if compose settings also changed):
+   `docker compose -f docker-compose.yml --env-file .env restart odoo`
+7. Verify module loads — check directory and DB state:
    `docker exec <odoo-container> ls /mnt/extra-addons/<module>/`
    `docker exec <db-container> psql -U odoo -d Famoil -c "SELECT name, state FROM ir_module_module WHERE name='<module>';"`
+   Check Odoo logs for `KeyError` or `ImportError`; resolve before confirming done.

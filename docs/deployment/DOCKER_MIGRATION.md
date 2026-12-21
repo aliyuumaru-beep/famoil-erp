@@ -270,11 +270,21 @@ rsync -az --delete <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<modu
 # 2. Fix permissions on host (dirs need x; files need r)
 ssh <user>@<host> chmod -R o+rX /opt/famoil/custom_addons/<module>/
 
-# 3. Install / upgrade module (run from docker/ on host)
+# 3. Take a DB backup before mutating the live database (Rule 10; get operator confirmation)
+docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_<module>_$(date +%Y%m%d_%H%M).dump
+
+# 4a. NEW module (first install):
 docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -i <module> --stop-after-init
 
-# 4. Restart
-docker compose -f docker-compose.yml --env-file .env up -d odoo
+# 4b. UPDATED module (already installed — apply code/data changes):
+docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -u <module> --stop-after-init
+
+# 5. Restart Odoo (use restart; use up -d --force-recreate only if compose settings changed)
+docker compose -f docker-compose.yml --env-file .env restart odoo
+
+# 6. Verify module loads
+docker exec <odoo-container> ls /mnt/extra-addons/<module>/
+docker exec <db-container> psql -U odoo -d Famoil -c "SELECT name, state FROM ir_module_module WHERE name='<module>';"
 ```
 
 For OCA addons (`docker/oca_addons/`) the bind mount does not cover `/mnt/oca-addons/`;

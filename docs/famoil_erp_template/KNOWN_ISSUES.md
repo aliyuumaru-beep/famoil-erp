@@ -492,8 +492,8 @@ user (uid 101) needs at least `o+r` on the mounted files. Rsynced files are typi
 root; if `o+r` is absent, Odoo silently skips unreadable addon directories.
 
 ### Mitigation
-Run before any deploy or after rsync: `chmod -R o+rX /opt/famoil/custom_addons/`.
-Included as step 3 in the DEC-019 pre-deploy checklist (IMPLEMENTATION_HISTORY.md).
+Run after rsync and before install: `chmod -R o+rX /opt/famoil/custom_addons/<module>/`.
+Included as step 4 in the DEC-019 pre-deploy checklist (IMPLEMENTATION_HISTORY.md).
 
 ### Prevention
 Add a preflight check to `scripts/deploy_hetzner.sh` (future work) that asserts all files in

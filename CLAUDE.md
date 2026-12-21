@@ -36,7 +36,7 @@ python odoo/odoo-bin -d Famoil -r odoo \
 
 **Current phase:** Phase 4 — COMPLETE. All phases 1–4 operational. Restore validation COMPLETE.
 
-**Current active phase:** Dispatch & Logistics Maturity. WP-MFG-01 (Batch Yield Log) MERGED (PR #23, 2026-12-18); deployed to Hetzner 2026-12-20 (v1.19.1). Docker bind-mount fix applied (DEC-019, v1.19.2, 2026-12-21) — `CUSTOM_ADDONS_DIR` now required in production `.env`; KNOWN-GAP-002 RESOLVED; ISSUE-015 OPEN (host file permissions).
+**Current active phase:** Dispatch & Logistics Maturity. WP-MFG-01 (Batch Yield Log) MERGED (PR #23, 2026-12-18); deployed to Hetzner 2026-12-20 (v1.19.1). Docker bind-mount fix applied (DEC-019, v1.19.2, 2026-12-21) — `CUSTOM_ADDONS_DIR` required in production `.env` (defaults to `../custom_addons` for local dev); KNOWN-GAP-002 RESOLVED; ISSUE-015 OPEN (host file permissions).
 
 **Sales workflow progress — COMPLETE (v1.16.0):**
 - [x] Product list prices — RSO 25L ₦127k, RSO 5L ₦33k, Soya Cake ₦500/kg, Crude Soya Oil ₦4,500/kg
@@ -266,6 +266,7 @@ Deodorization (id=23)
 - **KNOWN-GAP-002**: `famoil_yield_log` pivot view (TC-5) — RESOLVED 2026-12-18 (programmatic UAT PASS on local DB; post-merge UI test on Hetzner recommended)
 - **KNOWN-GAP-003**: `famoil_yield_log` reset-to-draft has no audit trail — accepted for v1; resolve in WP-MFG-02
 - **KNOWN-GAP-004**: `famoil_yield_log` no company_id/ir.rule — single-company only; multi-company migration needed for template reuse
+- **ISSUE-015**: Docker bind-mount host file permissions — rsynced files need `chmod -R o+rX`; not enforced by scripts (DEC-019 / v1.19.2)
 
 ---
 

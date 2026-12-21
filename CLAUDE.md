@@ -252,7 +252,7 @@ Deodorization (id=23)
 
 ## KNOWN ISSUES
 
-> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (16 issues documented — latest: KNOWN-GAP-004)
+> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (17 issues documented — latest: ISSUE-015)
 
 **Active open issues:**
 - Demo company "My Company (San Francisco)" not archived (warehouse archived; company still active)

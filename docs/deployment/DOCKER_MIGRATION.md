@@ -63,7 +63,7 @@ Edit `docker/.env` and set **all required** values before starting the stack (`P
 | `ODOO_ADMIN_PASSWD` | Odoo master password (protects `/web/database/` page) |
 | `ODOO_PORT` | Host port (default 8069; change if already in use) |
 | `POSTGRES_DB` | Database name (default `Famoil`). **If you change this, also update `db_name` in `docker/odoo.conf` and rebuild** (`docker compose build`). |
-| `CUSTOM_ADDONS_DIR` | **Production hosts only.** Absolute path to the `custom_addons/` directory on the host (e.g. `/opt/famoil/custom_addons`). Mounted read-only at `/mnt/extra-addons` inside the container (DEC-019). Omit for local dev — defaults to `../custom_addons` relative to `docker/`. Ensure files are world-readable (`chmod -R o+r $CUSTOM_ADDONS_DIR/`). |
+| `CUSTOM_ADDONS_DIR` | **Production hosts only.** Absolute path to the `custom_addons/` directory on the host (e.g. `/opt/famoil/custom_addons`). Mounted read-only at `/mnt/extra-addons` inside the container (DEC-019). Omit for local dev — defaults to `../custom_addons` relative to `docker/`. Ensure files are world-readable (`chmod -R o+rX /opt/famoil/custom_addons/`). |
 
 > **Security gate (mandatory before exposing to any network):** `POSTGRES_PASSWORD` and
 > `ODOO_ADMIN_PASSWD` are required at startup — `docker compose up` will fail fast if either
@@ -253,9 +253,32 @@ Schedule via cron on the host:
 0 2 * * * /path/to/famoil-erp/scripts/export_for_docker.sh >> /var/log/famoil_backup.log 2>&1
 ```
 
-### Rebuilding the image after addon changes
+### Deploying addon changes (compose deployments — DEC-019)
 
-Whenever `custom_addons/` or `docker/oca_addons/` are modified:
+In compose deployments `CUSTOM_ADDONS_DIR` is bind-mounted read-only at `/mnt/extra-addons`,
+so the container always reads from the host directory — **the image's COPYed addons are
+shadowed**. A `docker compose build` does NOT affect what the running container sees.
+
+To deploy a new or updated custom module on a production host:
+
+```bash
+# 1. Rsync (use literal host path; dry-run first)
+rsync -az --delete --dry-run <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/
+# review output, then:
+rsync -az --delete <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/
+
+# 2. Fix permissions on host (dirs need x; files need r)
+ssh <user>@<host> chmod -R o+rX /opt/famoil/custom_addons/<module>/
+
+# 3. Install / upgrade module (run from docker/ on host)
+docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -i <module> --stop-after-init
+
+# 4. Restart
+docker compose -f docker-compose.yml --env-file .env up -d odoo
+```
+
+For OCA addons (`docker/oca_addons/`) the bind mount does not cover `/mnt/oca-addons/`;
+those are still baked into the image. Rebuild and recreate the container to deploy OCA changes:
 
 ```bash
 docker compose -f docker/docker-compose.yml --env-file docker/.env build --no-cache

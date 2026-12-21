@@ -782,7 +782,7 @@ dry-run and does not run the container, so CI is unaffected. Local `docker compo
 The Dockerfile `chown -R odoo:odoo /mnt/extra-addons` applies to the image layer only; a bind
 mount uses the host's ownership. On Hetzner, files are owned by `root` after rsync. The
 container's `odoo` user (uid 101) needs read access. The `:ro` flag prevents any write-back.
-If Odoo fails to read a module, run `chmod -R o+r /opt/famoil/custom_addons/` on the host.
+If Odoo fails to read a module, run `chmod -R o+rX /opt/famoil/custom_addons/` on the host.
 
 ### Rollback
 
@@ -792,4 +792,4 @@ IMPLEMENTATION_HISTORY.md DEC-019 for the full pre-deploy checklist.
 
 ### Known gaps
 
-- File ownership on host must be o+r for the odoo user to read (see above). Not enforced by scripts.
+- File ownership on host must be o+rX for the odoo user to read (see above). Not enforced by scripts.

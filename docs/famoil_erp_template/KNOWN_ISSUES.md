@@ -436,10 +436,9 @@ against the local Famoil DB (localhost:8069, module version 17.0.1.0.0). Four ch
 | 3. `read_group` by stage returns groups (extraction: yield_pct=197.25%, actual_qty=1482.5 kg; refining: yield_pct=96.43%, actual_qty=135.0 kg) | PASS |
 | 4. 2D `read_group` by batch_date × stage returns correct cells | PASS |
 
-**Note:** Live Hetzner instance (clarionoil.werit.com.ng) does not yet have the module
-installed — module deployment pending PR #23 merge. UAT was run on the local DB where the
-module is installed and verified. Post-merge UI test on live instance is recommended but
-not blocking.
+**Note:** PR #23 merged 2026-12-18. Module deployed to Hetzner 2026-12-20 — container
+shows state=installed v17.0.1.0.0; famoil_batch_yield tables created. KeyError on first
+load resolved by DEC-019 bind mount fix (2026-12-21). Browser pivot test: operator to confirm.
 
 **Resolution condition met:** TC-5 backend fully verified. Sponsor acceptance in DEC-017
 (Aliyu Umaru, 2026-12-18) already on record.
@@ -493,7 +492,7 @@ user (uid 101) needs at least `o+r` on the mounted files. Rsynced files are typi
 root; if `o+r` is absent, Odoo silently skips unreadable addon directories.
 
 ### Mitigation
-Run before any deploy or after rsync: `chmod -R o+r $CUSTOM_ADDONS_DIR/`.
+Run before any deploy or after rsync: `chmod -R o+rX /opt/famoil/custom_addons/`.
 Included as step 3 in the DEC-019 pre-deploy checklist (IMPLEMENTATION_HISTORY.md).
 
 ### Prevention

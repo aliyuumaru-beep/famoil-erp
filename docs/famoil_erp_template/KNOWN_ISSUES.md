@@ -521,5 +521,46 @@ to confirm it renders without error.
 No functional risk beyond operator confirmation. The JSON-RPC UAT covers the same code path.
 
 ### Mitigation
-Operator opens `http://116.203.50.137` → Manufacturing → Reporting → Batch Yield → confirms
-pivot view renders. Record result here and close this gap.
+Operator opens the Hetzner instance (use `https://clarionoil.werit.com.ng` when DNS+TLS are live;
+until then use the host directly — login should go over TLS; plain-HTTP access is a known security
+gap tracked in KNOWN_ISSUES) → Manufacturing → Reporting → Batch Yield → confirms pivot view
+renders. Record result here and close this gap.
+
+---
+
+## KNOWN-GAP-006 — Post-deploy Hetzner backup not taken after 2026-12-20 install
+
+**Status:** OPEN (tracked item — owner: operator)
+**Severity:** Medium
+**Component:** Hetzner production database backup
+**Introduced:** 2026-12-21 (DEC-019 branch, Rule 10 deviation)
+
+### Description
+The 2026-12-20 Hetzner module install (`-i famoil_yield_log`) ran without a fresh backup
+(last backup: `famoil_pre_yield_log_20261218_2147.dump`, 2026-12-18). This is a Rule 10 deviation
+recorded in IMPLEMENTATION_HISTORY.md DEC-019. A post-install backup has not yet been recorded.
+
+### Action required
+Operator takes a fresh DB + filestore backup on the Hetzner server and records the filename and
+timestamp here. Sponsor acknowledges the Rule 10 deviation at PR merge.
+
+### Closure criteria
+Backup filename and timestamp recorded; sponsor Rule 10 ack noted at merge.
+
+---
+
+## KNOWN-GAP-007 — Production Hetzner running plain HTTP (no TLS)
+
+**Status:** OPEN (security risk — owner: operator/sponsor)
+**Severity:** Medium
+**Component:** Hetzner deployment, `clarionoil.werit.com.ng`
+**Introduced:** 2026-12-21 (DEC-019 branch)
+
+### Description
+DNS and SSL for `clarionoil.werit.com.ng` are still pending per CLAUDE.md. Production Odoo
+logins currently travel over plain HTTP if accessed directly on port 80/8069. This is an E3
+security risk (data in transit).
+
+### Action required
+Operator configures TLS (Let's Encrypt + nginx reverse proxy or caddy) before the domain goes live.
+Until TLS is live, do not share the production URL publicly.

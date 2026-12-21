@@ -252,7 +252,7 @@ Deodorization (id=23)
 
 ## KNOWN ISSUES
 
-> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (20 issues documented — latest: KNOWN-GAP-005)
+> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (22 issues documented — latest: KNOWN-GAP-007)
 
 **Active open issues:**
 - Demo company "My Company (San Francisco)" not archived (warehouse archived; company still active)
@@ -265,6 +265,8 @@ Deodorization (id=23)
 - GitHub ruleset gaps: 0 required reviewers, all merge methods, claude-review not required (G-5/G-6)
 - **KNOWN-GAP-002**: `famoil_yield_log` pivot view (TC-5) — programmatic UAT PASS 2026-12-18 on local DB; deployed Hetzner 2026-12-20; browser confirmation pending (see KNOWN-GAP-005)
 - **KNOWN-GAP-005**: Hetzner TC-5 browser pivot test — operator confirmation pending (OPEN; low severity)
+- **KNOWN-GAP-006**: Post-deploy backup not taken after 2026-12-20 Hetzner install — Rule 10 deviation; operator action required (OPEN; medium)
+- **KNOWN-GAP-007**: Hetzner plain-HTTP (no TLS) — DNS+SSL pending; E3 security risk (OPEN; medium)
 - **KNOWN-GAP-003**: `famoil_yield_log` reset-to-draft has no audit trail — accepted for v1; resolve in WP-MFG-02
 - **KNOWN-GAP-004**: `famoil_yield_log` no company_id/ir.rule — single-company only; multi-company migration needed for template reuse
 - **ISSUE-015**: Docker bind-mount host file permissions — rsynced files need `chmod -R o+rX`; not enforced by scripts (DEC-019 / v1.19.2)

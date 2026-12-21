@@ -271,7 +271,8 @@ To deploy a new or updated custom module on a production host.
 docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_<module>_$(date +%Y%m%d_%H%M).dump
 # Filestore backup (get real volume name from running container):
 VOL=$(docker inspect <odoo-container> --format '{{range .Mounts}}{{if eq .Destination "/var/lib/odoo"}}{{.Name}}{{end}}{{end}}')
-docker run --rm -v "${VOL}:/data" -v /data/famoil/backups:/out alpine   sh -c 'tar -czf /out/filestore_$(date +%Y%m%d_%H%M).tar.gz /data && tar -tzf /out/filestore_$(date +%Y%m%d_%H%M).tar.gz | grep -q filestore && echo ok'
+TS=$(date +%Y%m%d_%H%M)
+docker run --rm -v "${VOL}:/data" -v /data/famoil/backups:/out alpine   sh -c "tar -czf /out/filestore_${TS}.tar.gz /data &&          tar -tzf /out/filestore_${TS}.tar.gz | grep -q 'filestore/Famoil' && echo filestore_ok"
 
 # 2. Rsync the module (use literal host path; dry-run first)
 rsync -az --delete --dry-run <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/
@@ -294,6 +295,9 @@ docker compose -f docker-compose.yml --env-file .env restart odoo
 docker exec <odoo-container> ls /mnt/extra-addons/<module>/
 docker exec <db-container> psql -U odoo -d Famoil -c "SELECT name, state FROM ir_module_module WHERE name='<module>';"
 ```
+
+> For the full pre-deploy checklist with preflight verification steps, see
+> `docs/famoil_erp_template/IMPLEMENTATION_HISTORY.md` — DEC-019 section.
 
 For OCA addons (`docker/oca_addons/`) the bind mount does not cover `/mnt/oca-addons/`;
 those are still baked into the image. Rebuild and recreate the container to deploy OCA changes:

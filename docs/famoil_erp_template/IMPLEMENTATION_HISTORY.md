@@ -682,10 +682,12 @@ pre-deploy checklist (step 2) requires confirming directory is populated and rea
 any container recreate. Scenario B has NOT been exercised on a drill stack — it is accepted as
 a known operational risk (documented in ISSUE-015) with the preflight checklist as the control.
 
-**2026-12-20 Hetzner deploy backup record (Rule 10):** Pre-deploy backup taken on 2026-12-18:
-`famoil_pre_yield_log_20261218_2147.dump` (5.5MB, `/data/famoil/backups/`). No new backup was
-taken before the 2026-12-20 `--force-recreate` (compose-only change — no DB mutations). The
-2026-12-18 dump is the nearest recovery point for that deploy.
+**2026-12-20 Hetzner deploy backup record (Rule 10 — DEVIATION):** The module `-i` install
+ran on 2026-12-20. The last backup was `famoil_pre_yield_log_20261218_2147.dump` taken 2026-12-18
+(48 hours before install, not within the 6-hour window Rule 10 requires for live DB mutations).
+**Rule 10 Deviation recorded:** No fresh backup was taken immediately before the 2026-12-20
+`-i famoil_yield_log` command. Post-hoc mitigation: a fresh backup should be taken now. The
+2026-12-18 dump is the nearest recovery point. Future deploys must follow the checklist.
 
 **Portability note:** `docker/Dockerfile` COPY of `custom_addons/` to `/mnt/extra-addons/`
 remains in the image but is shadowed by the bind mount in compose deployments. The image layer
@@ -695,19 +697,26 @@ dry-run; it does not run the container, so the missing bind source has no impact
 **Rollback procedure:**
 1. Take a DB backup first: `docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_rollback_$(date +%Y%m%d_%H%M).dump`
 2. Revert the bind-mount line in `docker-compose.yml` to remove it (restoring anonymous volume behaviour).
-3. `docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --force-recreate odoo`
+3. `docker compose -f docker/docker-compose.yml --env-file docker/.env up -d --force-recreate --renew-anon-volumes --no-deps odoo`
 4. Note: when the mount spec changes, Docker creates a NEW anonymous volume filled from the
    image's own `/mnt/extra-addons` layer (the Dockerfile COPY). The image contains all modules
    that were in `custom_addons/` at the last `docker compose build`. Modules added via rsync
    after the last build will be absent — recover them with `docker cp` or rebuild the image.
 
 **Pre-deploy checklist for future module additions:**
-1. Take a DB + filestore backup before any `-i`/`-u` step (Rule 10):
+1. Take a DB backup before any `-i`/`-u` step (Rule 10):
    `docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_<module>_$(date +%Y%m%d_%H%M).dump`
+   Filestore is in the `odoo-data` named volume; backup if attachments have changed:
+   `docker run --rm -v odoo-data:/data -v /data/famoil/backups:/out alpine tar -czf /out/filestore_$(date +%Y%m%d_%H%M).tar.gz /data`
    Confirm sponsor approval for the live-DB install step.
-2. Confirm `CUSTOM_ADDONS_DIR` is set and non-empty in `.env` on the host:
-   `ADDONS="${CUSTOM_ADDONS_DIR:?CUSTOM_ADDONS_DIR must be set}"`
-   `ls "$ADDONS" | wc -l`  # must show ≥1 module
+2. Confirm `CUSTOM_ADDONS_DIR` resolves to the correct path on the host (read from compose,
+   not the shell environment, to get the actual value Docker will mount):
+   ```bash
+   cd /opt/famoil/docker
+   ADDONS=$(docker compose --env-file .env config | grep -A1 'extra-addons' | grep source | awk '{print $2}')
+   echo "Mount source: $ADDONS"
+   ls "$ADDONS" | wc -l  # must show ≥1 module
+   ```
 3. Rsync the module (use literal host path, not variable, to avoid expansion bugs):
    `rsync -az --delete --dry-run <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/`
    Review dry-run output, then remove `--dry-run` to apply.

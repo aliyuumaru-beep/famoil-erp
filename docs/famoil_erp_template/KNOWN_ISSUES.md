@@ -496,5 +496,30 @@ Run after rsync and before install: `chmod -R o+rX /opt/famoil/custom_addons/<mo
 Included as step 4 in the DEC-019 pre-deploy checklist (IMPLEMENTATION_HISTORY.md).
 
 ### Prevention
-Add a preflight check to `scripts/deploy_hetzner.sh` (future work) that asserts all files in
-`CUSTOM_ADDONS_DIR` are world-readable before `docker compose restart`.
+Add a preflight check script (future work — does not yet exist) that asserts all files in
+`CUSTOM_ADDONS_DIR` are world-readable before `docker compose restart`. When created, it should
+use `docker compose config` to resolve the actual mount path rather than reading `$CUSTOM_ADDONS_DIR`
+from the shell environment.
+
+---
+
+## KNOWN-GAP-005 — Hetzner TC-5 browser pivot view not operator-confirmed
+
+**Status:** OPEN
+**Severity:** Low
+**Component:** `famoil_yield_log`, Hetzner production, TC-5 (pivot view)
+**Introduced:** 2026-12-21 (DEC-019 branch)
+**Related:** KNOWN-GAP-002 (programmatic UAT PASS 2026-12-18 on local DB)
+
+### Description
+KNOWN-GAP-002 was resolved via JSON-RPC programmatic UAT against the local Famoil DB (TC-5).
+The module is deployed to Hetzner (`state=installed`, `KeyError` resolved by DEC-019). However,
+an operator has not yet opened the Batch Yield Log pivot view in a browser on the live server
+to confirm it renders without error.
+
+### Impact
+No functional risk beyond operator confirmation. The JSON-RPC UAT covers the same code path.
+
+### Mitigation
+Operator opens `http://116.203.50.137` → Manufacturing → Reporting → Batch Yield → confirms
+pivot view renders. Record result here and close this gap.

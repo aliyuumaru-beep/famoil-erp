@@ -752,7 +752,7 @@ volumes:
 Omitting it falls back to `../custom_addons` relative to `docker/` — correct for local dev.
 The `:ro` flag prevents the container from writing back to the host directory.
 
-Deployment workflow: rsync module to host `CUSTOM_ADDONS_DIR`, confirm `o+r` permissions,
+Deployment workflow: rsync module to host `CUSTOM_ADDONS_DIR`, confirm `o+rX` permissions,
 install with `docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init`,
 then `docker compose restart odoo`. Full checklist: IMPLEMENTATION_HISTORY.md DEC-019 section.
 
@@ -760,6 +760,13 @@ then `docker compose restart odoo`. Full checklist: IMPLEMENTATION_HISTORY.md DE
 
 - `docker cp` into the anonymous volume at deploy time — works but fragile; lost on volume prune
 - Keeping anonymous volume + adding `-u` on every restart — unsafe for production
+- **Copy addons to a non-declared-VOLUME path** (e.g. `/mnt/famoil-addons`) and update
+  `addons_path` in `docker/odoo.conf` — this would have kept DEC-014's self-contained image
+  with no E4 deviation and no ISSUE-015. Rejected in favour of the bind-mount because (a) the
+  `/opt/famoil/custom_addons/` rsync target was already in place, (b) a rebuild-per-deploy cycle
+  was considered heavier for the current deploy cadence, and (c) the sponsor accepted the E4
+  deviation (2026-12-21). A follow-up work item (SPEC-MFG-xx or DEC-020) may revisit this to
+  close ISSUE-015 and restore DEC-014 portability.
 
 ### Impact
 
@@ -786,8 +793,15 @@ If Odoo fails to read a module, run `chmod -R o+rX /opt/famoil/custom_addons/` o
 
 ### Rollback
 
-Revert the bind-mount line in `docker-compose.yml` and `docker compose up -d --force-recreate
-odoo`. The prior anonymous volume will be reused if it exists and was not pruned. See
+Take a DB backup first (Rule 10), then revert the bind-mount line in `docker-compose.yml`
+and run:
+```bash
+docker compose -f docker/docker-compose.yml --env-file docker/.env up -d \
+  --force-recreate --renew-anon-volumes --no-deps odoo
+```
+Note: when the mount spec changes, Docker creates a NEW anonymous volume filled from the
+image layer (Dockerfile COPY). The old anonymous volume is NOT reused. Any rsync-only modules
+not baked into the image will be absent — recover with `docker cp` or rebuild. See
 IMPLEMENTATION_HISTORY.md DEC-019 for the full pre-deploy checklist.
 
 ### Known gaps

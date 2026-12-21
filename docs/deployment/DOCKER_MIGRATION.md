@@ -259,7 +259,10 @@ In compose deployments `CUSTOM_ADDONS_DIR` is bind-mounted read-only at `/mnt/ex
 so the container always reads from the host directory — **the image's COPYed addons are
 shadowed**. A `docker compose build` does NOT affect what the running container sees.
 
-To deploy a new or updated custom module on a production host:
+To deploy a new or updated custom module on a production host.
+
+> **Working directory:** Run all `docker compose` commands from the `docker/` folder on the host,
+> or pass `-f /opt/famoil/docker/docker-compose.yml --env-file /opt/famoil/docker/.env`.
 
 ```bash
 # 1. Rsync (use literal host path; dry-run first)

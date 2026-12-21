@@ -11,7 +11,7 @@
 This guide covers packaging the FamOil Odoo 17 ERP as a Docker image and migrating it to any Linux/cloud host. The image contains:
 
 - Odoo 17.0 (official base image)
-- 12 custom/third-party addons from `custom_addons/`
+- 13 custom/third-party addons from `custom_addons/`
 - 10 OCA web addons from `docker/oca_addons/`
 
 The database and filestore are **not** inside the image — they live in Docker named volumes and are migrated separately via export/import scripts.
@@ -265,16 +265,21 @@ To deploy a new or updated custom module on a production host.
 > or pass `-f /opt/famoil/docker/docker-compose.yml --env-file /opt/famoil/docker/.env`.
 
 ```bash
-# 1. Rsync (use literal host path; dry-run first)
+# Run all compose commands from the docker/ folder (or pass -f /opt/famoil/docker/docker-compose.yml --env-file /opt/famoil/docker/.env)
+
+# 1. Take a DB backup FIRST before any live change (Rule 10; get operator confirmation)
+docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_<module>_$(date +%Y%m%d_%H%M).dump
+# Filestore backup (get real volume name from running container):
+VOL=$(docker inspect <odoo-container> --format '{{range .Mounts}}{{if eq .Destination "/var/lib/odoo"}}{{.Name}}{{end}}{{end}}')
+docker run --rm -v "${VOL}:/data" -v /data/famoil/backups:/out alpine   sh -c 'tar -czf /out/filestore_$(date +%Y%m%d_%H%M).tar.gz /data && tar -tzf /out/filestore_$(date +%Y%m%d_%H%M).tar.gz | grep -q filestore && echo ok'
+
+# 2. Rsync the module (use literal host path; dry-run first)
 rsync -az --delete --dry-run <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/
 # review output, then:
 rsync -az --delete <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/
 
-# 2. Fix permissions on host (dirs need x; files need r)
+# 3. Fix permissions on host (dirs need x; files need r)
 ssh <user>@<host> chmod -R o+rX /opt/famoil/custom_addons/<module>/
-
-# 3. Take a DB backup before mutating the live database (Rule 10; get operator confirmation)
-docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_<module>_$(date +%Y%m%d_%H%M).dump
 
 # 4a. NEW module (first install):
 docker compose -f docker-compose.yml --env-file .env run --rm odoo odoo -d Famoil -i <module> --stop-after-init

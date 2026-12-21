@@ -1,6 +1,6 @@
 # CLAUDE.md — Software Factory Session Anchor
 # FamOil Industrial ERP Framework
-# Version: 1.10.0 | Last updated: 2026-12-20
+# Version: 1.10.0 | Last updated: 2026-12-21
 
 > This file is read automatically by Claude Code at the start of every session.
 > It is the single source of truth for project state. Keep it current.
@@ -252,7 +252,7 @@ Deodorization (id=23)
 
 ## KNOWN ISSUES
 
-> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (18 issues documented — latest: KNOWN-GAP-005)
+> Full log: see docs/famoil_erp_template/KNOWN_ISSUES.md (20 issues documented — latest: KNOWN-GAP-005)
 
 **Active open issues:**
 - Demo company "My Company (San Francisco)" not archived (warehouse archived; company still active)

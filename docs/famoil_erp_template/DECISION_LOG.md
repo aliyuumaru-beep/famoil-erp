@@ -756,6 +756,10 @@ Deployment workflow: rsync module to host `CUSTOM_ADDONS_DIR`, confirm `o+rX` pe
 install with `docker compose run --rm odoo odoo -d Famoil -i <module> --stop-after-init`,
 then `docker compose restart odoo`. Full checklist: IMPLEMENTATION_HISTORY.md DEC-019 section.
 
+**Rule 10 Deviation (2026-12-20):** The initial Hetzner module install (`-i famoil_yield_log`)
+ran against the live DB on 2026-12-20 without a fresh backup (last backup 2026-12-18).
+Recorded as a deviation in IMPLEMENTATION_HISTORY.md. Operator acknowledgement required at merge.
+
 ### Alternatives considered
 
 - `docker cp` into the anonymous volume at deploy time — works but fragile; lost on volume prune
@@ -767,6 +771,13 @@ then `docker compose restart odoo`. Full checklist: IMPLEMENTATION_HISTORY.md DE
   was considered heavier for the current deploy cadence, and (c) the sponsor accepted the E4
   deviation (2026-12-21). A follow-up work item (SPEC-MFG-xx or DEC-020) may revisit this to
   close ISSUE-015 and restore DEC-014 portability.
+- **`docker compose build` + `up -d --renew-anon-volumes`** — rebuilds the image with the latest
+  `custom_addons/` COPY layer, then recreates the container forcing Docker to create a fresh
+  anonymous volume from the new image layer. This would have preserved the DEC-014 self-contained
+  image with no bind-mount dependency, no E4 deviation, and no ISSUE-015. Rejected because (a)
+  `custom_addons/` evolves faster than OCA addons, making rebuild-per-module-change costly, and
+  (b) the rsync-to-host pattern was already operational. This option is noted here for the sponsor:
+  it is a viable recovery path to restore DEC-014 portability and close ISSUE-015 in a future DEC.
 
 ### Impact
 

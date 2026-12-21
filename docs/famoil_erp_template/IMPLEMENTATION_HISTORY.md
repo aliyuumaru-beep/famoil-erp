@@ -673,7 +673,7 @@ visible at `/mnt/extra-addons/` → `famoil_yield_log` Python class loads → no
 Verified on Hetzner 2026-12-20 (session): `docker exec docker-odoo-1 ls /mnt/extra-addons/famoil_yield_log/`
 returned module files (`__init__.py`, `models`, `views`, etc.); `ir_module_module` state =
 `installed`, `latest_version` = `17.0.1.0.0`; `/web/health` = `{"status": "pass"}`;
-container status `Up (healthy)`. Browser pivot test: operator to confirm (KNOWN-GAP-002 tracker).
+container status `Up (healthy)`. Browser pivot test: operator to confirm (KNOWN-GAP-005 tracker).
 
 **Scenario B (violation path):** `CUSTOM_ADDONS_DIR` not set and directory `../custom_addons`
 is empty or missing → Docker creates or uses an empty directory → Odoo starts with no custom
@@ -705,17 +705,21 @@ dry-run; it does not run the container, so the missing bind source has no impact
 
 **Pre-deploy checklist for future module additions:**
 1. Take a DB backup before any `-i`/`-u` step (Rule 10):
-   `docker exec <db-container> pg_dump -U odoo -F c -d Famoil > /data/famoil/backups/pre_<module>_$(date +%Y%m%d_%H%M).dump`
-   Filestore is in the `odoo-data` named volume; backup if attachments have changed:
-   `docker run --rm -v odoo-data:/data -v /data/famoil/backups:/out alpine tar -czf /out/filestore_$(date +%Y%m%d_%H%M).tar.gz /data`
-   Confirm sponsor approval for the live-DB install step.
-2. Confirm `CUSTOM_ADDONS_DIR` resolves to the correct path on the host (read from compose,
-   not the shell environment, to get the actual value Docker will mount):
    ```bash
-   cd /opt/famoil/docker
-   ADDONS=$(docker compose --env-file .env config | grep -A1 'extra-addons' | grep source | awk '{print $2}')
+   docker exec <db-container> pg_dump -U odoo -F c -d Famoil      > /data/famoil/backups/pre_<module>_$(date +%Y%m%d_%H%M).dump
+   # Filestore backup (get real volume name from running container):
+   VOL=$(docker inspect docker-odoo-1      --format '{{range .Mounts}}{{if eq .Destination "/var/lib/odoo"}}{{.Name}}{{end}}{{end}}')
+   docker run --rm -v "${VOL}:/data" -v /data/famoil/backups:/out alpine      sh -c 'tar -czf /out/filestore_$(date +%Y%m%d_%H%M).tar.gz /data &&             tar -tzf /out/filestore_$(date +%Y%m%d_%H%M).tar.gz | grep -q filestore && echo filestore_ok'
+   ```
+   Confirm sponsor approval for the live-DB install step.
+2. Confirm the mount source the running container sees (use `docker inspect`, not the shell
+   environment, to get the actual value Docker resolved):
+   ```bash
+   ADDONS=$(docker inspect docker-odoo-1 --format      '{{range .Mounts}}{{if eq .Destination "/mnt/extra-addons"}}{{.Source}}{{end}}{{end}}')
    echo "Mount source: $ADDONS"
    ls "$ADDONS" | wc -l  # must show ≥1 module
+   # If container is not running yet, resolve from compose config:
+   # docker compose -f docker/docker-compose.yml --env-file docker/.env config --format json    #   | python3 -c "import json,sys; c=json.load(sys.stdin);    #     [print(v['source']) for v in c['services']['odoo']['volumes'] if v.get('target')=='/mnt/extra-addons']"
    ```
 3. Rsync the module (use literal host path, not variable, to avoid expansion bugs):
    `rsync -az --delete --dry-run <local_module>/ <user>@<host>:/opt/famoil/custom_addons/<module>/`
